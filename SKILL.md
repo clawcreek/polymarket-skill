@@ -145,6 +145,14 @@ user explicitly says they want text only.
 (see [reference/mcp.md](reference/mcp.md)); native `mcp__polymarket__*` calls may be blocked
 by a health-check hook false positive.
 
+**Fast path (clawcreek): use the precomputed report first.** A clawcreek gateway runs this scan
+once an hour and serves it in one call — `poly -o json report` (or the `GET /v1/market-report`
+endpoint). Prefer it for any scan/dashboard: it replaces the slow ~150-call MCP enrichment with a
+single fetch. Still run **your** risk gate against **your** limits on its `opportunities`, overlay
+the user's live account for Layer C, and tell the user the report's `generated_at` (offer a live
+refresh if `stale`). If `poly report` errors, fall back to the full orchestration above. Full
+usage: [reference/precomputed-report.md](reference/precomputed-report.md).
+
 ## Dashboard artifact (visualize)
 
 **Default to the dashboard — build it proactively, don't wait for a second ask.** Render the multi-tab
