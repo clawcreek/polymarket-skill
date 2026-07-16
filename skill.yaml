@@ -1,5 +1,5 @@
 id: polymarket           # 必须 == 目录名,^[a-z0-9-]+$
-version: 1.2.3           # 内容改了就 bump(S3 key 用它,immutable)
+version: 1.2.4           # 内容改了就 bump(S3 key 用它,immutable)
 kind: sandbox            # 装 poly CLI + 跑命令(+可选 MCP)→ 需要沙盒(非纯 prompt)
 name: Polymarket 行情与交易
 visibility: free         # free | paid | private
@@ -59,3 +59,12 @@ sandbox:
         修法:去 polymarket.com → Settings 复制页面显示的 deposit 地址,粘贴到这里,
         就能强制 CLI 以这个账户签名下单(等价于手动在 config.json 里 pin wallet_address)。
       target: { type: config_json, path: .config/polymarket/config.json, json_key: wallet_address }
+    - key: mcp_token
+      label: 行情 MCP token(可选)
+      secret: true
+      required: false
+      help: |
+        连接 Polymarket 行情 MCP(比每小时预算报告更实时的盘口/深度数据)用的 Bearer token。
+        可选:不填就走每小时预算好的报告(report fast-path),多数场景已足够。
+        若你的运行环境/平台已提供这个 token(注入为环境变量),则无需在此手填。
+      target: { type: env, name: POLYMARKET_MCP_TOKEN }
