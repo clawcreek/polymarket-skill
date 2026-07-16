@@ -100,6 +100,12 @@ skill's credential settings. To walk them through getting each one, funding, and
    *specific* thing — use the credential table to say **which** credential is missing ("缺少 Relayer API
    key,所以没法下单;查行情和预览不受影响") — and what they can do. Do **not** silently try another route,
    invent a workaround, switch tools, or retry variations hoping one sticks.
+6. **Do every step the task asked for — finish before you render.** If the task lists several things
+   ("查赔率、跑扫描、挂单再撤单"), do **all** of them and report each one's real result. Do not stop after
+   the first, and do not jump to the dashboard with only part of the work done — the dashboard is the
+   **last** step, not a substitute for the remaining ones. If a step genuinely can't run (missing
+   credential, market closed), say **which** step and **why** per rule 5 — but still attempt the others.
+   Never present documentation examples as if they were results you obtained.
 
 ## What you can do — and where the detail lives
 
