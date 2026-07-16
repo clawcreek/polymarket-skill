@@ -27,12 +27,38 @@ template, and emit the result. The dashboard is a **frozen snapshot** — there 
      --asset-type collateral`, `data value`, `data positions`, `clob orders`, `clob trades`, `wallet show`.
      **No key / not set up → set `account: null`**; the Account tab then renders wallet-setup steps, and the
      markets/recommendations tabs still work with no wallet.
-2. **Build** the `DATA` object (schema below). Keep every number as the **Decimal string** the source
-   returns (`"0.67"`, not `0.67`). Stamp `meta.generated_at` with the current UTC ISO timestamp.
-3. **Inject** — read `assets/dashboard-template.html`, replace **only** the block between
-   `POLYMARKET_DATA_START` and `POLYMARKET_DATA_END` with your `const DATA = {…};`, and emit the whole
-   file as the artifact. Change nothing else.
-4. **Caveat** the user: the dashboard is frozen at `generated_at`; ask them to say "refresh my
+2. **Build + inject — ONE command.** Write what you fetched into a payload JSON, then let
+   `build_data.py` map it, apply the display rules, and fill the template in a single shot:
+
+   ```bash
+   uv run python3 assets/build_data.py --inject assets/dashboard-template.html < payload.json > dashboard.html
+   ```
+
+   ⚠️ **Use `uv run python3`, not `python3`** — the sandbox may have **no system python3**
+   (`command not found`). uv is already installed by SKILL.md's setup step and fetches a managed Python
+   on first use.
+
+   Payload shape (authoritative spec: the docstring at the top of `assets/build_data.py`):
+
+   ```json
+   {"universe": [ {condition_id, slug, question, yes_price, volume_24h, liquidity, spread,
+                   best_bid, best_ask, price_change_pct, token_id_yes, token_id_no, event_id}, ... ],
+    "opportunities": [ ... ],
+    "enrichment": {"<condition_id>": {url, category, end_date, description, volume_total,
+                                      net_flow, depth, candles}},
+    "account": null,
+    "generated_at": "<UTC ISO>", "wallet_label": "deposit 0x…", "lang": "zh", "stats": null}
+   ```
+
+   **Don't hand-roll the mapping or the injection.** `build_data.py` owns the display rules (top
+   `MARKETS_LIMIT=50` by 24h volume; dead markets with YES ≤ `MIN_YES_PRICE` dropped) and emits the
+   bilingual notes — hand-built DATA drifts from the canonical rules run to run. Keep every number as
+   the **Decimal string** the source returns (`"0.67"`, not `0.67`).
+
+   *(Fallback — only if the script genuinely can't run: read `assets/dashboard-template.html` and
+   replace **only** the block between `POLYMARKET_DATA_START` and `POLYMARKET_DATA_END` with your
+   `const DATA = {…};`. Change nothing else.)*
+3. **Caveat** the user: the dashboard is frozen at `generated_at`; ask them to say "refresh my
    Polymarket dashboard" (or click ↻ regenerate) to rebuild with fresh data.
 
 **Empty-state rule:** any list you don't fill → `[]`; any object you skip → `null`. Never omit a key —
