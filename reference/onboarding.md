@@ -11,20 +11,23 @@ owner's language, but keep the quoted button/menu names so they can find them on
 ## 0. Prerequisite: region
 
 Polymarket is **not reachable from every region**. The owner must open `polymarket.com` from a
-**supported overseas region** to sign up, copy their deposit address, mint a Relayer key, and deposit.
-If the site doesn't load for them, that's the reason — say so plainly and stop; don't improvise
-workarounds.
+**supported overseas region** to sign up, mint a Relayer key, and deposit. (They do **not** need it to
+find their deposit address — that resolves automatically; see step 3.) If the site doesn't load for
+them, that's the reason — say so plainly and stop; don't improvise workarounds.
 
 ## 1. What they actually need (ask only for what the task requires)
 
-| The owner wants to… | Signer key | Deposit wallet address | Relayer API key |
+| The owner wants to… | Signer key | Deposit wallet | Relayer API key |
 |---|:---:|:---:|:---:|
 | See markets / odds / a scan | — | — | — |
-| See their balance, positions, orders | ✅ | ✅ | — |
-| Preview an order (`--dry-run`) | ✅ | ✅ | — |
-| **Actually place / cancel orders** | ✅ | ✅ | ✅ (place only) |
+| See their balance, positions, orders | ✅ | auto | — |
+| Preview an order (`--dry-run`) | ✅ | auto | — |
+| **Actually place / cancel orders** | ✅ | auto | ✅ (place only) |
+| **Collect winnings** (`poly redeem`) | ✅ | auto | ✅ |
 
-Don't ask for a Relayer key just to check a balance.
+Only **two** things to ask the owner for: the **signer key**, and — when they want to trade — the
+**Relayer API key**. The deposit wallet resolves itself (step 3). Don't ask for a Relayer key just to
+check a balance.
 
 ## 2. Signer private key → the skill's credential settings
 
@@ -53,25 +56,27 @@ Then: they paste it into **the skill's credential settings (🔑)**, not into ch
 injected at runtime. MetaMask's own warning is worth repeating: *never share this key with anyone* —
 and watch for clipboard snooping / screen sharing while it's on screen.
 
-## 3. Deposit wallet address → the skill's credential settings (required, not optional)
+## 3. Deposit wallet address → resolved automatically, don't ask for it
 
-**This is the address that actually holds their money, and it is NOT their MetaMask address.**
-Polymarket keeps funds in a proxy/deposit wallet; the MetaMask account only signs.
+**The owner does not need to copy this.** `poly` looks it up from Polymarket's own `profiles` API using
+their signer key — the address Polymarket's docs call the only source of truth. It **never** falls back
+to a locally-derived guess (that guess isn't always the assigned account — upstream
+`Polymarket/polymarket-cli` #14 — and acting on it reads as "balance 0 / rejected", which is how people
+end up depositing twice).
 
-1. Open `polymarket.com` and log in (see step 4 for login options).
-2. Go to **Settings** / their profile, and **copy the deposit address shown there**.
-3. Paste it into the skill's credential settings.
+The one prerequisite: **they must have logged in to polymarket.com at least once with this wallet** —
+that's what creates the account/proxy wallet and therefore the profile (step 4). If they haven't, `poly`
+fails with *"no deposit wallet address … no profile for this signer"*. That message means "go log in
+once", not "something is broken" — don't work around it.
 
-🔴 **Why this is required, not a nicety:** the SDK can *derive* a deposit address on its own, but the
-derived one **is not always the account Polymarket actually assigned** (a known upstream bug —
-`Polymarket/polymarket-cli` issue #14 — and Polymarket's own docs say the address shown in
-settings/`profiles` is the only source of truth; don't rely on derivation). When it derives wrong, the
-symptom is **balance reads as 0 and orders are rejected** — which looks exactly like "not funded",
-so the owner tops up again, possibly to the wrong address. Pin the real address and this whole class
-of failure disappears.
+`poly -o json wallet show` shows which source was used (`wallet_source: polymarket_profile`).
 
-Verify after pinning: `poly -o json wallet show` → its `api_wallet` **must equal** the address on
-polymarket.com/settings. If it doesn't, stop — do not trade or deposit.
+*Override, rarely needed:* if the resolved address ever looks wrong to them, they can pin the address
+from polymarket.com/settings as `wallet_address` in the skill's credential settings — a pin always wins.
+
+**Still true, and still the way money gets lost:** this address is their *account*, **not a deposit
+target**. Never send funds to it (or to their MetaMask address) — deposits go only through the website's
+Deposit screen (step 5).
 
 ## 4. Polymarket account (login options)
 
@@ -124,9 +129,11 @@ Notes:
 ## 7. First live trade — gate on all three
 
 Before the first real order in a session:
-1. **Right wallet** — `wallet show`'s `api_wallet` == the address on polymarket.com/settings.
-2. **Funded** — `clob balance --asset-type collateral` is non-zero. A `0` here on an account they
-   believe is funded means the **wrong wallet** (step 3), not "deposit more".
+1. **Wallet resolves** — `wallet show` prints `api_wallet` + `wallet_source`. Nothing to verify by hand
+   (poly won't use a guessed address). If it *fails* instead, they haven't logged in to Polymarket yet —
+   step 4, then retry.
+2. **Funded** — `clob balance --asset-type collateral` is non-zero. If `0`, check the Deposit screen for
+   a **pending sub-minimum transfer** before saying "deposit more".
 3. **Approved** — run `poly approve` once (gasless; needs the Relayer key). Without it the first
    order fails with `InsufficientAllowanceError`.
 
@@ -135,10 +142,22 @@ Before the first real order in a session:
 | Symptom | Real cause | What to say |
 |---|---|---|
 | `No private key configured` | signer key not in settings | "缺少签名私钥" + step 2 |
-| Balance is `0` but they funded it | `wallet_address` not pinned / derived wrong | step 3 — **not** "deposit more" |
+| `no deposit wallet address … no profile for this signer` | never logged in to Polymarket with this wallet | step 4 — log in once, then retry. Not a bug, don't work around it |
+| Balance is `0` but they funded it | usually a **pending sub-minimum deposit** (those don't bounce back) | check the Deposit screen. The address itself is authoritative now, so this is no longer a "wrong wallet" symptom |
+| They won but saw no money | winnings aren't auto-paid | step 8 — `data positions` → `redeemable: true` → `poly redeem` |
 | `maker address not allowed, use the deposit wallet flow` | no Relayer key | step 6 |
 | `InsufficientAllowanceError` | approvals not set | `poly approve` (step 7) |
 | polymarket.com won't load | region | step 0 — say it plainly |
 
 When something fails, **name the missing credential or the real cause and stop**. Don't silently try
 other routes, don't guess, don't fabricate a balance or a status.
+
+## 8. Collecting winnings — don't let them leave money on the table
+
+When a market they bet on resolves, the payout **does not arrive by itself**, and the owner usually
+doesn't know there's anything to claim.
+
+- Check `poly -o json data positions` → rows with **`redeemable: true`** have money waiting.
+- Claim with `poly -o json redeem --condition-id <id>` (one market per call). Gasless with the Relayer
+  key — **no trip back to polymarket.com**.
+- Tell them what landed, quoting only what the command returned.

@@ -49,29 +49,37 @@ settings (🔑) and the runtime injects them; `poly` reads each from a fixed pla
 | Credential | Where `poly` reads it |
 |---|---|
 | Signer private key | `~/.config/polymarket/config.json`, or `POLYMARKET_PRIVATE_KEY` |
-| Deposit wallet address | the `wallet_address` field of `config.json` (**no env**) |
+| Deposit wallet address | **resolved automatically** — `poly` asks Polymarket's own profiles lookup. Only needed from the owner as an override: `wallet_address` in `config.json` (**no env**) |
 | Relayer API key | `POLYMARKET_RELAYER_API_KEY` |
 
 **Which operation needs which — ask only for what the task needs** (never demand a Relayer key just to
 read a balance):
 
+"Deposit address" below means *an authoritative one must exist* — normally `poly` resolves it for you;
+the owner only supplies it if the lookup can't (see the note under the table).
+
 | Operation | Signer key | Deposit address | Relayer key |
 |---|:---:|:---:|:---:|
 | `markets search/get/list`, `report` | — | — | — |
 | `data positions/value <address>` (someone else's) | — | — | — |
-| `data positions/value` (own), `wallet show/address` | ✅ | ✅ | — |
-| `clob balance` / `orders` / `order` / `trades` | ✅ | ✅ | — |
-| `buy`/`sell` with **`--dry-run`** | ✅ | ✅ | — |
-| **`buy`/`sell` submitted for real** | ✅ | ✅ | **✅** |
-| `clob cancel` / `cancel-orders` / `cancel-market` / `cancel-all` | ✅ | ✅ | — |
-| **`poly approve`** | ✅ | ✅ | **✅** |
+| `data positions/value` (own), `wallet show/address` | ✅ | auto | — |
+| `clob balance` / `orders` / `order` / `trades` | ✅ | auto | — |
+| `buy`/`sell` with **`--dry-run`** | ✅ | auto | — |
+| **`buy`/`sell` submitted for real** | ✅ | auto | **✅** |
+| `clob cancel` / `cancel-orders` / `cancel-market` / `cancel-all` | ✅ | auto | — |
+| **`poly redeem`** (collect winnings) | ✅ | auto | **✅** |
+| **`poly approve`** | ✅ | auto | **✅** |
 
-- **The deposit wallet address is required, not optional** — the SDK's derived guess is not always the
-  account Polymarket assigned, and getting it wrong reads as "balance 0 / rejected". See *Red lines*.
+- **The deposit wallet is resolved for you, and never guessed.** `poly` uses the owner's pinned
+  `wallet_address` if set, else asks Polymarket's profiles lookup (the source their docs call
+  authoritative). It **refuses** to fall back to the SDK's derived address, because that one is not
+  always the funded account. If neither is available (a signer that never logged in to Polymarket),
+  the command **fails and says so** — tell the owner to log in at polymarket.com once; don't work
+  around it. `wallet show` reports `wallet_source` (`config.json` | `polymarket_profile`).
 - **`--dry-run` needs the signer key but not the Relayer key** — it signs locally without submitting, so
   a clean dry-run is **not** proof the account can trade.
 - **Region:** polymarket.com is reachable only from supported overseas regions — the owner needs that to
-  sign up, copy their deposit address, mint a Relayer key, and deposit.
+  sign up, mint a Relayer key, and deposit.
 
 Verify with `poly -o json wallet show`. **Never ask for a credential in chat** — point the owner at the
 skill's credential settings. To walk them through getting each one, funding, and the first trade, follow
@@ -105,6 +113,7 @@ that operation needs.
 | Market data / odds / order books (**free, no credentials**) | `markets search` · `markets get` · `markets list` | [commands.md](reference/commands.md) |
 | Account: balance / positions / portfolio / orders / trades | `clob balance` · `data positions` · `data value` · `clob orders` · `clob trades` | [commands.md](reference/commands.md) |
 | Placing & cancelling orders | `buy` · `sell` · `clob cancel*` | **[trading.md](reference/trading.md)** |
+| **Collecting winnings** | `poly redeem` · `data positions` → `redeemable` | **[trading.md](reference/trading.md)** |
 | First-time setup: credentials, funding, activation | — | **[onboarding.md](reference/onboarding.md)** |
 | **Opportunity scanning** (multi-agent) | — | [orchestration.md](reference/orchestration.md) · [strategies/](reference/strategies/) |
 | Dashboard artifact | — | [artifacts.md](reference/artifacts.md) |
@@ -127,11 +136,14 @@ query as permission to trade.
 with it off **everything escalates**, even a perfect structural arb. When on, only allowlisted structural
 arbs (`risk-free-arb`, `multi-outcome-arb`) within hard caps may go unattended — still dry-run first.
 
-**3. Verify the wallet before trusting the account.** `wallet show`'s `api_wallet` **must equal** the
-deposit address on polymarket.com/settings. If it differs — or a balance reads `0` on an account the
-owner believes is funded — **that's the wrong wallet, not "deposit more"**: stop, don't trade, don't tell
-them to top up. Deposit only via the website's Deposit screen. Full原理 + 修法:
-[wallet-safety.md](reference/wallet-safety.md).
+**3. Never send funds to `api_wallet`, and never work around a wallet error.** `poly` resolves the
+deposit wallet from an authoritative source only (the owner's pin, else Polymarket's profiles lookup)
+and **fails rather than derive one** — so trading against the wrong account is off the table, and you
+don't need to hand-verify the address anymore. What still holds: **`api_wallet` is never a deposit
+target** — funding goes only through the website's Deposit screen. If resolution fails, the owner has
+never logged in to Polymarket with this signer: say that and stop. A `0` balance is now most likely
+genuinely unfunded, but check the Deposit screen for a **pending sub-minimum transfer** before telling
+them to send more. Details: [wallet-safety.md](reference/wallet-safety.md).
 
 **4. The dashboard is the deliverable.** Emit the `polymarket-dashboard` artifact **proactively** after
 any scan, any multi-market view, any balance/positions view, and **refresh it after every operation** —

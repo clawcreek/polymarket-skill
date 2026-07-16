@@ -1,57 +1,57 @@
-# Wallet safety: why the CLI's `api_wallet` can be the WRONG address
-
-This is the single most expensive failure in this skill: acting on a derived address that isn't the
-account Polymarket actually assigned. Symptom is **balance reads 0 / orders rejected**, which looks
-exactly like "not funded" — so the owner deposits again, possibly into a black hole.
+# Wallet safety: where the money actually lives
 
 ## The three addresses (say this to the owner; they will confuse them)
 
 | Address | What it is | Holds money? |
 |---|---|---|
-| **Signer EOA** | derived from the private key; the MetaMask account | ❌ signs only |
+| **Signer EOA** | derived from the private key; their MetaMask account | ❌ signs only |
 | **Deposit / proxy wallet** | the account Polymarket assigns; funds + approvals live here | ✅ **this is "their money"** |
-| What the CLI prints as `api_wallet` | the SDK's **guess** at the deposit wallet | ⚠️ may be wrong |
+| `api_wallet` (what the CLI prints) | the deposit wallet, resolved authoritatively (below) | ✅ same as above |
 
-## Why the guess can be wrong
+## How `poly` resolves the deposit wallet — and why it refuses to guess
 
-One private key deterministically derives **several** on-chain addresses — the signer EOA plus multiple
-contract wallets (POLY_PROXY, GNOSIS_SAFE, and two variants of the type-3 deposit wallet). The SDK
-computes one from the *current* factory, which is **not guaranteed** to be the wallet the account
-actually deployed and funded.
+One private key derives **several** on-chain addresses (the signer EOA plus multiple contract wallets).
+The SDK can compute one locally, but **the computed address is not always the account Polymarket
+actually assigned and funded** — a known upstream bug (`Polymarket/polymarket-cli` #14), and
+Polymarket's own docs say the address in settings / from the `profiles` API is the **only** source of
+truth. Getting it wrong reads as **balance 0 / orders rejected** — indistinguishable from "not funded",
+which is how owners end up depositing twice.
 
-This is not theoretical:
-- Upstream bug: `Polymarket/polymarket-cli` **issue #14 — "derive_proxy_wallet returns wrong address"**
-  (locally derived proxy address ≠ the server-assigned one, especially for Magic/social-login accounts).
-- **Polymarket's own docs** say the address shown in settings / returned by `profiles` is the **only**
-  source of truth, and to **not rely on derivation**.
-- We have seen it live: `poly wallet show` reported one deposit wallet with 0 USDC while the funds and
-  the account CLOB recognizes lived at a *different* derived address.
+So `poly` accepts only authoritative sources, in order:
 
-The CLI itself carries this warning in its output — a `note` field on `wallet show`, `wallet address`,
-and `clob balance`. **Read that note; don't ignore it.**
+1. **`wallet_address` pinned in `config.json`** — the owner's own value, copied from
+   polymarket.com/settings. Overrides everything.
+2. **Polymarket's `profiles` lookup** — asked automatically using the signer EOA. This is the
+   authoritative source, so the owner does **not** need to copy anything by hand.
+3. **Nothing else.** The SDK's derived guess is **never** used. If neither of the above yields an
+   address, the command **fails** with a message saying so.
 
-## The four rules
+`wallet show` reports which one was used: `wallet_source: config.json | polymarket_profile`.
 
-1. **Deposit only via the polymarket.com "Deposit" screen.** Send USDC only to the address that screen
-   shows — never to an address the CLI printed, and never to the signer EOA. Wrong chain or wrong
-   address is **irreversible**. Suggest a small test transfer first.
-2. **Verify before trusting the account:** `poly -o json wallet show` → `api_wallet` **must equal** the
-   deposit address on polymarket.com/settings. If it doesn't, the SDK picked the wrong wallet — **do not
-   trade, do not deposit**.
-3. **Fix a mismatch by pinning:** set `"wallet_address": "0x…"` in `~/.config/polymarket/config.json` to
-   the address polymarket.com/settings shows. The SDK then signs and trades as exactly that account.
-   There is **no `--wallet` CLI flag** — this config field is the only override. (The owner supplies this
-   through the skill's credential settings; it is read from `config.json` only, never from an env var.)
-   Re-check `wallet show` afterwards: `api_wallet` should now match.
-4. **Consistency gate before any live order:** the `wallet`/`maker` in the trade preview must be the
-   funded account CLOB recognizes. If the SDK signs as address A while the balance lives on address B,
-   orders are rejected for insufficient balance — **stop and fix, don't retry.**
+**You no longer need to hand-verify `api_wallet` against the website** — it cannot be a guess.
+
+## What still loses money
+
+**Never send funds to `api_wallet`** (or to the signer EOA). It is the *account*, not a deposit target.
+Funding goes **only** through polymarket.com's Deposit screen, to the address that screen shows. Wrong
+chain or wrong address is **irreversible**; suggest a small test transfer first.
+
+## When resolution fails
+
+`No deposit wallet address … Polymarket has no profile for this signer`
+
+Means exactly one thing: **this signer has never logged in to Polymarket**, so no account exists yet.
+Tell the owner to open polymarket.com, log in with this wallet once (that deploys their proxy wallet),
+then retry. Don't try to work around it, and don't pin a guessed address.
+
+If Polymarket *does* have a profile but the resolved address looks wrong to the owner, they can pin the
+address from polymarket.com/settings as `wallet_address` — that always wins.
 
 ## Diagnosing a `0` balance
 
-Never say "deposit more" on the strength of a `0` alone. Work the order:
+The address is trustworthy now, so `0` most often means genuinely unfunded. Still, work the order:
 
-1. Does `api_wallet` equal the settings address? **No → that's the bug** (rule 3), not a funding issue.
-2. Yes, and they funded it → check the deposit actually landed (Polymarket's Deposit screen shows
-   pending/complete; sub-minimum transfers sit **pending** instead of bouncing back).
-3. Only then consider "not funded yet".
+1. Check the Deposit screen for a **pending** transfer — a deposit **below the minimum doesn't bounce
+   back**; it sits pending until later deposits push the total over the threshold.
+2. Confirm they deposited to the address that screen showed (not to their MetaMask/signer address).
+3. Only then: "not funded yet".
