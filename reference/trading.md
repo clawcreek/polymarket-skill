@@ -9,12 +9,13 @@ mechanics.
 A clean `--dry-run` only proves **signing** works. It is **not** proof the account can fill. Gate on
 all three, once (don't re-run before every order):
 
-1. **Right wallet.** `poly -o json wallet show` → `api_wallet` **must equal** the deposit wallet shown
-   on polymarket.com/settings. If it differs, stop and fix it — see
-   [wallet-safety.md](wallet-safety.md). Trading against the wrong account fails and can strand funds.
+1. **Wallet resolves.** `poly -o json wallet show` → prints `api_wallet` plus `wallet_source`
+   (`config.json` | `polymarket_profile`). Both are authoritative — poly refuses to guess an address —
+   so there is **nothing to hand-verify**. If the command *fails* with "no deposit wallet address", the
+   signer has never logged in to Polymarket: say exactly that and stop ([wallet-safety.md](wallet-safety.md)).
 2. **Funded.** `poly -o json clob balance --asset-type collateral` → non-zero USDC.
-   ⚠️ A `0` on an account the owner believes is funded means **the wrong wallet** (fix above), **not**
-   "deposit more". Never tell them to top up on the strength of a `0` alone.
+   If `0`: the address is trustworthy, so it's probably genuinely unfunded — but check the Deposit
+   screen for a **pending sub-minimum transfer** (those don't bounce back) before saying "deposit more".
 3. **Approved for trading.** With a Relayer key configured, run **`poly approve`** once (gasless; sets
    the deposit-wallet allowances the exchange needs — the CLI equivalent of the website's
    "Enable Trading"). Without a Relayer key the owner must complete "Enable Trading" on
@@ -102,9 +103,10 @@ Official ladder: **0.1 · 0.01 · 0.001 · 0.0001 · 0.0025**. The `0.0025` step
 | `No private key configured` | signer key not configured | [onboarding.md](onboarding.md) — name the missing credential |
 | `maker address not allowed, use the deposit wallet flow` | no Relayer API key → client is on the EOA flow | configure `POLYMARKET_RELAYER_API_KEY`, retry ([onboarding.md](onboarding.md)) |
 | `InsufficientAllowanceError` | wallet not approved for trading | `poly approve` once (needs Relayer key), then retry |
-| Rejected for insufficient balance, but balance looks funded | signing as the **wrong wallet** | [wallet-safety.md](wallet-safety.md) — pin `wallet_address`; do **not** retry |
+| `No deposit wallet address … no profile for this signer` | the signer has **never logged in** to Polymarket, so no account exists yet | have the owner log in at polymarket.com once; **don't** work around it and **don't** pin a guessed address |
 | Rejected for size | order below the market's `minimum_order_size` | report the exchange's message + the minimum; ask before resizing |
-| Balance reads `0` on a funded account | wrong wallet, **not** "unfunded" | [wallet-safety.md](wallet-safety.md) |
+| Balance reads `0` | most likely **genuinely unfunded** — the address is authoritative now, so this is no longer a "wrong wallet" symptom | check the Deposit screen for a **pending sub-minimum transfer** before saying "deposit more" ([wallet-safety.md](wallet-safety.md)) |
+| Redeem fails | market not resolved yet, or no relayer key (then it needs EOA gas) | give the real reason; don't retry variations |
 
 ## 4. Spending safety (agent obligations — not enforced by code)
 
@@ -114,3 +116,17 @@ This skill does **not** enforce spending limits; that was deliberate. So:
   surface the notional and confirm first.
 - The wallet must be **funded and approved** before a live order can fill.
 - For the scanner's automated path, limits live in `agent.json` — see [config.md](config.md).
+
+## 5. Collecting winnings (redeem)
+
+A resolved market does **not** pay out by itself — the winnings sit unclaimed until redeemed. This is
+the last mile: without it the owner has to go back to polymarket.com to claim.
+
+- **Find what's claimable:** `poly -o json data positions` → rows with **`redeemable: true`** have money
+  waiting. Surface them proactively; the owner usually doesn't know.
+- **Claim:** `poly -o json redeem --condition-id <id>` (or `--slug <slug>`). One market per call — loop
+  over the redeemable rows.
+- **Credentials:** signer key + **Relayer key** — redeem goes through the same gasless flow as live
+  orders. Without a relayer key the SDK broadcasts from the signer EOA instead and needs MATIC for gas.
+- Report only what the command actually returned ("XX 市场已赎回"). If it fails — e.g. the market isn't
+  resolved yet — give the real reason and stop; don't retry variations.
