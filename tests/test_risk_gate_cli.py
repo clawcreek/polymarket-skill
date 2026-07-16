@@ -14,10 +14,19 @@ def run(args, stdin):
     )
 
 
-def test_cli_decide_auto():
-    r = run(["decide", "--run-total", "0"], FIXTURE.read_text())
+def test_cli_decide_auto(tmp_path):
+    cfg = tmp_path / "agent.json"
+    cfg.write_text(json.dumps({"auto_execute_enabled": True}))  # owner opt-in
+    r = run(["decide", "--config", str(cfg), "--run-total", "0"], FIXTURE.read_text())
     assert r.returncode == 0
     assert json.loads(r.stdout)["decision"] == "auto"
+
+
+def test_cli_decide_auto_disabled_by_default_escalates():
+    # No config file -> auto_execute_enabled defaults to False -> escalate.
+    r = run(["decide", "--run-total", "0"], FIXTURE.read_text())
+    assert r.returncode == 0
+    assert json.loads(r.stdout)["decision"] == "escalate"
 
 
 def test_cli_decide_over_cap_skips():

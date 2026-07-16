@@ -5,10 +5,13 @@ from pathlib import Path
 SCRIPT = Path(__file__).parent.parent / "assets" / "poly-mcp.sh"
 
 
-def test_usage_without_tool():
+def test_bare_invocation_fails_cleanly():
+    # No args, no credentials: the script guards on the missing MCP token/url first
+    # and exits non-zero with a structured error (v1.2.3 has no usage banner — the
+    # credential gate is the very first check).
     r = subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True)
     assert r.returncode == 1
-    assert "usage" in (r.stdout + r.stderr).lower()
+    assert "no polymarket mcp token" in (r.stdout + r.stderr).lower()
 
 
 def test_errors_without_token(tmp_path):

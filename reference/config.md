@@ -34,6 +34,7 @@ total today" — without editing the file.
 
 | Key | Default | Meaning | Effect of changing it |
 |---|---|---|---|
+| `auto_execute_enabled` | `false` | **Master switch for unattended execution.** While `false`, EVERY opportunity escalates to you for confirmation — nothing is ever submitted without your go-ahead, regardless of strategy or confidence. | Set `true` to allow allowlisted structural arbs to auto-fire within the caps below. Only you should ever set this — the agent is instructed never to flip it. |
 | `max_notional_per_order_usd` | `10` | Max USD a single auto-executed order may spend. | ↑ bigger individual bets; ↓ smaller. Must be > 0. |
 | `max_total_per_run_usd` | `50` | Max cumulative USD auto-executed across one scan run (the per-run ceiling). | ↑ more total capital deployed per scan; ↓ less. |
 | `min_confidence_auto` | `0.75` | Min strategy confidence (0–1) for an auto-eligible opportunity to **auto-execute**; below this it **escalates** to you instead. | ↓ auto-fires on weaker signals (more aggressive); ↑ only the most confident. |
@@ -54,11 +55,11 @@ For each opportunity the gate (`assets/risk_gate.py`) returns one of three decis
   OR depth below `min_depth_multiple × size`, OR order over `max_notional_per_order_usd`, OR the run
   total would exceed `max_total_per_run_usd`, OR the order would take more than `max_book_take_pct` of
   resting depth.
-- **auto-execute** — the strategy is in `auto_execute_strategies` **and** confidence ≥
-  `min_confidence_auto` **and** all the caps above are satisfied. The order still runs `--dry-run` and
-  a preview match before `--yes`.
-- **escalate** — everything else (all directional strategies, and any allowlisted arb that misses an
-  auto condition) → presented to you for confirmation.
+- **auto-execute** — `auto_execute_enabled` is `true` (owner opt-in, default `false`) **and** the
+  strategy is in `auto_execute_strategies` **and** confidence ≥ `min_confidence_auto` **and** all the
+  caps above are satisfied. The order still runs `--dry-run` and a preview match before `--yes`.
+- **escalate** — everything else: the master switch off (the default), all directional strategies, and
+  any allowlisted arb that misses an auto condition → presented to you for confirmation.
 
 ## Safety notes
 
@@ -80,6 +81,7 @@ A moderately aggressive config that still keeps directional trades on escalate:
 
 ```json
 {
+  "auto_execute_enabled": true,
   "max_notional_per_order_usd": 25,
   "max_total_per_run_usd": 150,
   "min_confidence_auto": 0.70,
