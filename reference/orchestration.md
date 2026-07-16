@@ -66,7 +66,7 @@ The output is `{"decision":"auto"|"escalate"|"skip","reason":"…"}`:
 - **escalate** — add to the escalation list (present to the user; do not execute now).
 - **auto** — execute (Step 5), then add the filled `size_usd` to `run_total_usd`.
 
-**Safety invariant:** `decide` only ever returns `auto` for the structural-arb strategies (`risk-free-arb`, `multi-outcome-arb`) — the gate's allowlist enforces this in one place. Never auto-execute a directional opportunity (momentum, mean-reversion, spread-capture, smart-money); if one ever shows `auto`, treat it as `escalate`.
+**Safety invariant:** `decide` only ever returns `auto` when the owner has explicitly set `"auto_execute_enabled": true` in `agent.json` (default **false** — with it off, every opportunity escalates for the owner's confirmation) *and* the strategy is a structural arb (`risk-free-arb`, `multi-outcome-arb`) — the gate enforces both in one place. Never auto-execute a directional opportunity (momentum, mean-reversion, spread-capture, smart-money); if one ever shows `auto`, treat it as `escalate`. Never set `auto_execute_enabled` yourself — only the owner does.
 
 ## 5. Execute (auto only — dry-run first, always)
 For each `auto` opportunity, build the matching `poly` order from `proposed_action`:

@@ -16,10 +16,21 @@ def base_opp():
 
 
 CFG = risk_gate.DEFAULTS
+# Owner opted into unattended execution. Without this master switch (default off),
+# every auto-eligible order escalates for confirmation instead of auto-executing.
+CFG_AUTO = {**risk_gate.DEFAULTS, "auto_execute_enabled": True}
 
 
 def test_structural_arb_within_caps_auto_executes():
-    assert risk_gate.decide(base_opp(), CFG, 0)["decision"] == "auto"
+    assert risk_gate.decide(base_opp(), CFG_AUTO, 0)["decision"] == "auto"
+
+
+def test_auto_disabled_by_default_escalates():
+    # auto_execute_enabled is False by default -> an otherwise auto-eligible
+    # structural arb escalates for owner confirmation instead of auto-executing.
+    d = risk_gate.decide(base_opp(), CFG, 0)
+    assert d["decision"] == "escalate"
+    assert "auto_execute_enabled is off" in d["reason"]
 
 
 def test_directional_strategy_always_escalates():
@@ -77,7 +88,7 @@ def test_book_take_pct_skips():
 
 def test_at_run_total_boundary_is_allowed():
     # size 8, run_total 42, cap 50 -> 50 not > 50 -> not skipped
-    assert risk_gate.decide(base_opp(), CFG, 42)["decision"] == "auto"
+    assert risk_gate.decide(base_opp(), CFG_AUTO, 42)["decision"] == "auto"
 
 
 def test_confidence_at_report_floor_not_skipped():
@@ -90,26 +101,27 @@ def test_confidence_at_auto_floor_auto_executes():
     opp = base_opp()
     opp["confidence"] = 0.75  # == min_confidence_auto; >= qualifies for auto
     opp["liquidity_check"]["depth_usd_at_price"] = 1000
-    assert risk_gate.decide(opp, CFG, 0)["decision"] == "auto"
+    assert risk_gate.decide(opp, CFG_AUTO, 0)["decision"] == "auto"
 
 
 def test_size_at_per_order_cap_not_skipped():
     opp = base_opp()
     opp["proposed_action"]["size_usd"] = 10  # == cap; strict > means NOT skipped
     opp["liquidity_check"]["depth_usd_at_price"] = 1000
-    assert risk_gate.decide(opp, CFG, 0)["decision"] == "auto"
+    assert risk_gate.decide(opp, CFG_AUTO, 0)["decision"] == "auto"
 
 
 def test_book_take_at_boundary_not_skipped():
     opp = base_opp()
     opp["proposed_action"]["size_usd"] = 5
     opp["liquidity_check"]["depth_usd_at_price"] = 20  # 5/20 = 25% == cap; strict > means NOT skipped
-    assert risk_gate.decide(opp, CFG, 0)["decision"] == "auto"
+    assert risk_gate.decide(opp, CFG_AUTO, 0)["decision"] == "auto"
 
 
 def test_depth_at_floor_not_skipped():
     import copy
     cfg = copy.deepcopy(risk_gate.DEFAULTS)
+    cfg["auto_execute_enabled"] = True  # opt in so an in-caps arb reaches auto
     cfg["max_book_take_pct"] = 100  # raise book-take cap to isolate the depth check
     opp = base_opp()
     opp["proposed_action"]["size_usd"] = 8
@@ -120,4 +132,4 @@ def test_depth_at_floor_not_skipped():
 def test_multi_outcome_arb_auto_executes():
     opp = base_opp()
     opp["strategy"] = "multi-outcome-arb"  # the OTHER allowlisted structural arb
-    assert risk_gate.decide(opp, CFG, 0)["decision"] == "auto"
+    assert risk_gate.decide(opp, CFG_AUTO, 0)["decision"] == "auto"

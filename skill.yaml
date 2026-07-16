@@ -1,0 +1,61 @@
+id: polymarket           # 必须 == 目录名,^[a-z0-9-]+$
+version: 1.2.3           # 内容改了就 bump(S3 key 用它,immutable)
+kind: sandbox            # 装 poly CLI + 跑命令(+可选 MCP)→ 需要沙盒(非纯 prompt)
+name: Polymarket 行情与交易
+visibility: free         # free | paid | private
+price: 0                 # marketplace 用;free/private 填 0
+pricing_model: free
+description: >
+  在隔离沙盒里用 poly CLI 查 Polymarket 行情/赔率/订单簿,或(填好凭证后)代 owner 下单、
+  撤单、看余额。只读查询无需凭证;动账户需 owner 在技能设置里填钱包私钥 + Relayer key。
+  凡涉及 Polymarket 的请求(行情/赔率/余额/持仓/下单/撤单/机会扫描)一律经本技能 run_skill
+  完成:不要用原生 check_balance / view_prediction_markets 等工具替代(那些查的不是
+  Polymarket 账户),也不要自己 create_artifact 做 Polymarket 卡片——技能会自动产出并
+  原地刷新 polymarket-dashboard。
+
+# sandbox 能力声明 —— 平台/CI 从这里读能力与凭证(不再手写在 seed 脚本)。
+# 注意:env 的代理地址是部署期注入的机密(东京 1:1 代理),故意不写死在公开 repo;
+# 这里只声明结构,seed/部署层用 extra_env 覆盖真实主机(见 sandbox_ref_from_manifest)。
+sandbox:
+  stream: true
+  artifacts: true
+  workspace: true
+  env: {}                # 代理 URL 由部署注入(POLYMARKET_*_URL)
+  auth:
+    - key: private_key
+      label: 钱包私钥
+      secret: true
+      required: true
+      help: |
+        用来签名交易的钱包私钥(0x 开头、64 位十六进制)。
+        怎么拿:从你的钱包导出 —— 例如 MetaMask → 右上账户菜单 →「账户详情」→「导出私钥」;
+        或你创建这个钱包时保存下来的那串私钥。
+        ⚠️ 只填一个你愿意用于自动交易的「专用」钱包,不要用存有大额资产的主钱包。
+        安全:加密存储,只在运行时注入隔离沙盒,永不出现在对话里、也不会发给模型。
+        (这个表单随时能重新打开:Brain 面板 → Skills → 本技能的「🔑 填写密钥」。)
+      target: { type: config_json, path: .config/polymarket/config.json, json_key: private_key }
+    - key: relayer_api_key
+      label: Relayer API key
+      secret: true
+      required: false
+      help: |
+        提交「真实订单」(gasless 下单)才需要;只查行情/赔率/余额不需要填。
+        一步步获取:
+        1. 浏览器打开 polymarket.com,用拥有该钱包的账户登录(MetaMask 连接钱包,或 email/Magic 登录)。
+        2. 右上角头像 → Settings(设置)。
+        3. 找到「API Keys」区域 → 点「Create API Key / 生成」。
+        4. 复制生成的 UUID(形如 3f8a1c2d-…),粘贴到这里保存即可。
+        (弹窗关掉也没关系:在「技能设置 / 🔑 填写密钥」里随时能重新打开本表单。)
+      target: { type: env, name: POLYMARKET_RELAYER_API_KEY }
+    - key: wallet_address
+      label: 存款钱包地址(可选)
+      secret: false
+      required: false
+      help: |
+        你在 polymarket.com 上的「存款钱包(Deposit)」地址,0x 开头。
+        多数情况留空即可 —— CLI 会自动推导。
+        仅当出现「余额显示为 0 / 账户不认 / 下单提示余额不足」时才填:
+        一个私钥会派生出多个链上地址,CLI 默认猜的那个可能不是你网站上真正充值的那个。
+        修法:去 polymarket.com → Settings 复制页面显示的 deposit 地址,粘贴到这里,
+        就能强制 CLI 以这个账户签名下单(等价于手动在 config.json 里 pin wallet_address)。
+      target: { type: config_json, path: .config/polymarket/config.json, json_key: wallet_address }

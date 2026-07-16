@@ -11,6 +11,10 @@ from pathlib import Path
 _SCHEMA_PATH = Path(__file__).parent.parent / "reference" / "opportunity.schema.json"
 
 DEFAULTS = {
+    # Master switch for unattended execution. False = EVERY live order escalates to
+    # the owner for confirmation, no exceptions. The owner must explicitly set
+    # {"auto_execute_enabled": true} in agent.json to allow any auto-execution.
+    "auto_execute_enabled": False,
     "max_notional_per_order_usd": 10,
     "max_total_per_run_usd": 50,
     "min_confidence_auto": 0.75,
@@ -87,11 +91,19 @@ def decide(opportunity: dict, config: dict, run_total_usd: float) -> dict:
     if depth > 0 and (size / depth) * 100 > config["max_book_take_pct"]:
         return result("skip", "order would take too much resting depth")
 
-    # Check 7: auto-execute if structural arb with high confidence
-    if strat in config["auto_execute_strategies"] and conf >= config["min_confidence_auto"]:
-        return result("auto", "structural arb within caps and confident")
+    # Check 7: auto-execute ONLY when the owner explicitly enabled it (master
+    # switch, default off) AND it's an allowlisted structural arb with high
+    # confidence. Without the opt-in, everything falls through to escalate.
+    if (
+        config.get("auto_execute_enabled")
+        and strat in config["auto_execute_strategies"]
+        and conf >= config["min_confidence_auto"]
+    ):
+        return result("auto", "owner-enabled structural arb within caps and confident")
 
     # Check 8: otherwise escalate
+    if strat in config["auto_execute_strategies"] and conf >= config["min_confidence_auto"]:
+        return result("escalate", "auto-eligible but auto_execute_enabled is off — owner confirmation required")
     return result("escalate", "requires human confirmation")
 
 
