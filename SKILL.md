@@ -23,7 +23,7 @@ fi
 poly -o json markets search "test" --limit 1   # works with no key (public) — verifies the install
 ```
 
-**2. Fast market data — prefer the precomputed report.** The clawcreek gateway runs the full scan
+**2. Fast market data — prefer the precomputed report.** A precomputed-report gateway runs the full scan
 hourly and serves it in one call, so you skip the slow ~150-call MCP enrichment:
 
 ```bash
@@ -44,9 +44,17 @@ Prefer this for any scan/dashboard; details in [reference/precomputed-report.md]
   --header "Authorization: Bearer $POLYMARKET_MCP_TOKEN"   # claude mcp get polymarket → ✔ Connected
 ```
 
-**4. Signer key** (only for account reads / placing orders — market reads need none): the owner fills it
-via the skill's settings (encrypted, injected at runtime). Confirm with `poly -o json wallet show`.
-**Never ask for the key in chat.**
+**4. Credentials** (only for account reads / placing orders — market reads need none). Your runtime
+supplies them; make sure each is in the place `poly` reads it, then verify. **Don't assume they're already
+configured, and never ask for them in chat.**
+- **Signer key** → `poly setup --private-key <KEY>` (writes `~/.config/polymarket/config.json`) or the
+  `POLYMARKET_PRIVATE_KEY` env. Resolution order: `--private-key` flag → env → config file.
+- **Relayer API key** (only to submit live orders) → `POLYMARKET_RELAYER_API_KEY` env.
+- **Deposit wallet address** (only if the SDK picks the wrong one — see *Deposit-address safety*) →
+  the `wallet_address` field of `~/.config/polymarket/config.json`.
+
+Confirm with `poly -o json wallet show`. If a read fails with a missing-key error, place the value where
+`poly` reads it (above) — don't ask the user to paste it into chat.
 
 ## Golden rules
 
@@ -98,10 +106,9 @@ asks the owner first**. Never treat a market query as permission to trade. Flow 
    A clean `--dry-run` only proves signing works; it is **not** proof the account can actually fill. Before
    the first real `buy`/`sell`, gate on all three:
    - **Right wallet.** `poly -o json wallet show` → the `api_wallet` it prints must equal the deposit
-     wallet polymarket.com/settings shows. If the owner filled the optional **`wallet_address`** credential,
-     it is already pinned in `config.json` (no hand-editing needed) — just confirm `api_wallet` now matches.
-     If it still differs and no `wallet_address` was provided, **stop and ask the owner to fill it** (its
-     help explains where to copy it) rather than trading against the wrong account.
+     wallet polymarket.com/settings shows. If they differ, pin the funded deposit address into the
+     `wallet_address` field of `~/.config/polymarket/config.json` (see *Deposit-address safety*) and
+     re-check `wallet show` — don't trade against the wrong account.
    - **Funded.** `poly -o json clob balance --asset-type collateral` → non-zero USDC. A `0` on an account
      the owner believes is funded means the wrong wallet (fix above), not "deposit more".
    - **Approved for trading.** If a Relayer API key is configured, run **`poly approve`** once up front
@@ -186,12 +193,11 @@ Therefore:
    prints.)
 2. **Verify before trusting the CLI account:** `poly wallet show`'s `api_wallet` **must** match the
    deposit-wallet address on polymarket.com/settings. If it doesn't, the SDK picked the wrong wallet.
-3. **Fix a mismatch by pinning the wallet:** the cleanest fix is for the owner to fill the optional
-   **`wallet_address`** credential in the skill's settings — it lands in `config.json` as
-   `"wallet_address": "0x…"` automatically (encrypted, injected at runtime), no hand-editing. If it's
-   already set, `api_wallet` should match; if not, ask the owner to fill it with the address
-   polymarket.com/settings shows. (The SDK then signs/trades as that exact account; there is **no**
-   `--wallet` CLI flag — `config.json`/this field is the only override.)
+3. **Fix a mismatch by pinning the wallet:** set `"wallet_address": "0x…"` in
+   `~/.config/polymarket/config.json` to the address polymarket.com/settings shows (the funded deposit
+   wallet). The SDK then signs/trades as exactly that account; there is **no** `--wallet` CLI flag — this
+   `config.json` field is the only override. Don't assume it's already set — verify `api_wallet` matches
+   after pinning.
 4. **Consistency gate before any live order:** the wallet in the trade preview (`wallet`/`maker`) must be
    the funded account CLOB recognizes. If the SDK signs as address A but your balance lives on address B,
    orders are rejected for insufficient balance — stop and fix (step 3), don't retry.
@@ -256,7 +262,7 @@ commentary about the marker itself. The user sees a polished analyst's brief, no
 (see [reference/mcp.md](reference/mcp.md)); native `mcp__polymarket__*` calls may be blocked
 by a health-check hook false positive.
 
-**Fast path (clawcreek): use the precomputed report first.** A clawcreek gateway runs this scan
+**Fast path: use the precomputed report first.** A precomputed-report gateway runs this scan
 once an hour and serves it in one call — `poly -o json report` (or the `GET /v1/market-report`
 endpoint). Prefer it for any scan/dashboard: it replaces the slow ~150-call MCP enrichment with a
 single fetch. Still run **your** risk gate against **your** limits on its `opportunities`, overlay
