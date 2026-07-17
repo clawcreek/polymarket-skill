@@ -129,6 +129,80 @@ that operation needs.
 | Risk-gate limits | — | [config.md](reference/config.md) |
 | Wallet-address safety | `wallet show` | **[wallet-safety.md](reference/wallet-safety.md)** |
 
+
+## Market browsing & discovery APIs (gateway)
+
+The gateway provides three endpoints for browsing, searching, and inspecting markets.
+
+**Base URL**: `https://api.clawcreek.ai/api/v1/market-live` — always. Go through the clawcreek
+proxy; **never call the gateway host directly.** The gateway sits on a public IP and answers only
+requests carrying the upstream `X-CC-Proxy-Key`, which the proxy attaches server-side. That means
+you need no token here — but it also means a direct call to the gateway is rejected, not merely
+discouraged. The deploy layer may inject an env-appropriate base URL; fall back to the one above.
+
+### Browse by tag — `GET /v1/markets`
+
+```
+GET /v1/markets?tag=Sports&page=1&per_page=20
+GET /v1/markets?tag=hot&page=1&per_page=20
+GET /v1/markets                              # all markets, page 1
+```
+
+Filter markets by category or computed tag. Available tags include: `Sports`, `Politics`, `Crypto`,
+`Pop Culture`, `Business`, `Science`, `World`, `AI`, `Elections`, plus virtual tags: `hot` (top by
+24h volume), `new` (created in last 48h), `expiring` (ending within 72h), `high_liquidity`.
+Omit `tag` to get all markets. Supports pagination via `page` and `per_page` (max 100).
+
+Response includes: `markets` (list), `total`, `page`, `per_page`, `total_pages`,
+`available_tags` (with counts), and freshness metadata (`generated_at`, `age_seconds`, `stale`).
+
+**Data freshness: updated every 30 minutes.** Results may lag up to 30 min behind real-time.
+Best for browsing and discovering markets, not for live trading decisions.
+
+### Search markets — `GET /v1/markets/search`
+
+```
+GET /v1/markets/search?q=bitcoin&page=1&per_page=20
+GET /v1/markets/search?q=world+cup
+```
+
+Fuzzy search across market question, slug, event title, category, and tags. All search terms must
+appear somewhere in the market's searchable fields. Results ranked by relevance and 24h volume.
+
+Response includes: `query`, `markets`, `total`, `page`, `per_page`, `total_pages`, and freshness.
+
+**Data freshness: same 30-minute cache as browse.** For real-time data on a specific result,
+follow up with the detail endpoint below.
+
+### Real-time market detail — `GET /v1/markets/{condition_id}`
+
+```
+GET /v1/markets/0x1234abcd...
+```
+
+**This is REAL-TIME.** Fetches live data directly from Gamma API + CLOB API + data-api on every
+call. Returns: full market metadata, current prices, order books for each outcome token,
+and the 20 most recent trades. Use this when you need the freshest possible state for a specific
+market — e.g. before placing an order or checking current odds. Also accepts a market slug.
+
+Response includes: `condition_id`, `question`, `outcomes`, `outcome_prices`, `order_books`,
+`recent_trades`, `volume`, `liquidity`, and `fetched_at` timestamp. `source` is always `"live"`.
+
+### Recommended agent strategy
+
+1. **Start with cached APIs** (`/v1/markets`, `/v1/markets/search`) for fast browsing and discovery.
+2. **Switch to real-time** (`/v1/markets/{condition_id}`) only when you need exact current prices
+   — e.g. before placing an order, or when the user asks for live odds on a specific market.
+3. **Use the hourly report** (`/v1/market-report` / `poly report`) for opportunity scanning with
+   ranked strategies.
+
+| Need | Endpoint | Freshness |
+|------|----------|-----------|
+| Discover markets by category | `GET /v1/markets?tag=...` | ~30 min |
+| Find a market by keyword | `GET /v1/markets/search?q=...` | ~30 min |
+| Check live odds / book / trades | `GET /v1/markets/{condition_id}` | **Real-time** |
+| Full scan + ranked opportunities | `poly report` / `/v1/market-report` | ~60 min |
+
 ## Red lines
 
 **1. Every live order needs the owner's go-ahead.** Submit with `--yes` only when (a) the owner's

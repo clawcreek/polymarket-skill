@@ -1,209 +1,615 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Polymarket × ClawCreek — 操作手册</title>
+<title>Polymarket Explorer — ClawCreek</title>
 <style>
-  :root{
-    --bg:#0b0e14; --panel:#11151f; --panel2:#161b28; --line:#232a3b;
-    --txt:#c9d4e3; --dim:#7b879b; --green:#3ddc84; --amber:#ffc857;
-    --red:#ff5d6c; --cyan:#5ac8fa; --purple:#a78bfa;
-    --mono:'SF Mono','JetBrains Mono','Fira Code',Consolas,'Courier New',monospace;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--txt);font:16px/1.75 -apple-system,'PingFang SC','Microsoft YaHei',sans-serif;padding-bottom:80px}
-  .wrap{max-width:880px;margin:0 auto;padding:0 20px}
-  a{color:var(--cyan);text-decoration:none}
-  code,kbd{font-family:var(--mono);font-size:.88em;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 7px;color:var(--green);white-space:nowrap}
-  kbd{color:var(--amber)}
+:root {
+  --bg: #0d1117; --surface: #161b22; --surface2: #21262d; --border: #30363d;
+  --text: #e6edf3; --text2: #8b949e; --text3: #484f58;
+  --green: #3fb950; --green-bg: rgba(63,185,80,.12);
+  --blue: #58a6ff; --purple: #bc8cff; --red: #f85149; --orange: #d29922;
+  --yellow: #e3b341;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  --radius: 8px; --radius-lg: 12px;
+}
 
-  /* hero */
-  header{border-bottom:1px solid var(--line);background:
-    radial-gradient(1200px 400px at 70% -10%, rgba(167,139,250,.12), transparent),
-    radial-gradient(800px 300px at 20% 0%, rgba(61,220,132,.08), transparent);
-    padding:56px 0 40px;margin-bottom:44px}
-  .term-title{font-family:var(--mono);color:var(--dim);font-size:13px;letter-spacing:.08em;margin-bottom:14px}
-  .term-title::before{content:"● ● ● ";color:#39445c;letter-spacing:.25em}
-  h1{font-size:34px;line-height:1.25;letter-spacing:-.01em}
-  h1 .x{color:var(--dim);font-weight:300;padding:0 8px}
-  h1 .pm{color:var(--green)} h1 .cc{color:var(--purple)}
-  .tagline{color:var(--dim);margin-top:10px;font-size:16.5px}
-  .tagline b{color:var(--txt)}
-  .badges{margin-top:20px;display:flex;flex-wrap:wrap;gap:9px}
-  .badge{font-family:var(--mono);font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:3px 13px;color:var(--dim)}
-  .badge.on{color:var(--green);border-color:rgba(61,220,132,.35)}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.6 var(--font); min-height: 100vh; }
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
 
-  /* sections */
-  section{margin-bottom:46px}
-  h2{font-size:21px;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-  h2 .n{font-family:var(--mono);color:var(--purple);font-size:15px;margin-right:10px}
-  h3{font-size:16.5px;margin:20px 0 8px;color:var(--cyan)}
-  p{margin-bottom:10px} .dim{color:var(--dim)} .small{font-size:14px}
+/* Layout */
+.container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
-  /* step cards */
-  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:6px}
-  .step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 15px;position:relative}
-  .step .no{font-family:var(--mono);font-size:26px;color:var(--purple);opacity:.85}
-  .step h4{margin:6px 0 6px;font-size:15.5px}
-  .step p{font-size:14px;color:var(--dim);margin:0}
+/* Header */
+header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 0; position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px); }
+.header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; white-space: nowrap; }
+.logo .poly { color: var(--green); }
+.logo .x { color: var(--text3); font-weight: 300; }
+.logo .cc { color: var(--purple); }
 
-  /* terminal blocks */
-  .term{background:#0d1017;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
-  .term .bar{background:var(--panel2);padding:6px 14px;font-family:var(--mono);font-size:12px;color:var(--dim);border-bottom:1px solid var(--line)}
-  .term pre{padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;line-height:1.7;color:var(--txt)}
-  .term .c{color:var(--dim)} .term .g{color:var(--green)} .term .a{color:var(--amber)} .term .u{color:var(--cyan)}
+/* Search */
+.search-box { flex: 1; max-width: 480px; min-width: 200px; position: relative; }
+.search-box input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px 8px 36px; color: var(--text); font-size: 14px; outline: none; transition: border-color .2s; }
+.search-box input:focus { border-color: var(--blue); }
+.search-box input::placeholder { color: var(--text3); }
+.search-box .icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 16px; pointer-events: none; }
 
-  /* chat examples */
-  .say{display:flex;flex-direction:column;gap:8px;margin:10px 0}
-  .bubble{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 16px;font-size:14.5px;max-width:92%}
-  .bubble::before{content:"你 › ";color:var(--purple);font-family:var(--mono);font-size:12.5px}
+/* Freshness badge */
+.freshness { font-size: 12px; color: var(--text2); font-family: var(--mono); white-space: nowrap; }
+.freshness.stale { color: var(--orange); }
 
-  /* callouts */
-  .co{border-left:3px solid var(--green);background:rgba(61,220,132,.06);border-radius:0 10px 10px 0;padding:13px 16px;margin:14px 0;font-size:14.5px}
-  .co.warn{border-color:var(--amber);background:rgba(255,200,87,.06)}
-  .co.danger{border-color:var(--red);background:rgba(255,93,108,.06)}
-  .co b:first-child{display:block;margin-bottom:3px}
+/* Tag bar */
+.tag-bar { display: flex; gap: 6px; flex-wrap: wrap; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.tag-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 5px 14px; font-size: 13px; color: var(--text2); cursor: pointer; transition: all .15s; white-space: nowrap; }
+.tag-btn:hover { border-color: var(--text3); color: var(--text); }
+.tag-btn.active { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+.tag-btn .count { font-family: var(--mono); font-size: 11px; margin-left: 4px; opacity: .7; }
 
-  /* ordered guide */
-  ol.guide{counter-reset:g;list-style:none;margin:8px 0}
-  ol.guide li{counter-increment:g;position:relative;padding:0 0 14px 42px}
-  ol.guide li::before{content:counter(g);position:absolute;left:0;top:2px;width:26px;height:26px;border-radius:50%;
-    background:var(--panel2);border:1px solid var(--line);color:var(--purple);font-family:var(--mono);font-size:13px;
-    display:flex;align-items:center;justify-content:center}
-  ol.guide li:not(:last-child)::after{content:"";position:absolute;left:13px;top:32px;bottom:2px;width:1px;background:var(--line)}
+/* Stats bar */
+.stats-bar { display: flex; gap: 20px; padding: 10px 0; font-size: 13px; color: var(--text2); }
+.stats-bar span { font-family: var(--mono); }
 
-  /* table */
-  .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:12px 0}
-  table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
-  th{background:var(--panel2);text-align:left;padding:10px 14px;font-weight:600;color:var(--dim);font-family:var(--mono);font-size:12.5px;letter-spacing:.05em}
-  td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:top}
-  td:first-child{font-family:var(--mono);font-size:13px;color:var(--red);white-space:nowrap}
-  td b{color:var(--green)}
+/* Market grid */
+.market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; padding: 16px 0; }
 
-  footer{border-top:1px solid var(--line);margin-top:56px;padding-top:22px;font-family:var(--mono);font-size:12.5px;color:var(--dim);text-align:center}
-  footer .cur{display:inline-block;width:8px;height:15px;background:var(--green);vertical-align:-2px;animation:blink 1.1s steps(1) infinite}
-  @keyframes blink{50%{opacity:0}}
-  @media (max-width:560px){h1{font-size:26px}}
+/* Market card */
+.market-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; cursor: pointer; transition: border-color .15s, transform .1s; }
+.market-card:hover { border-color: var(--text3); transform: translateY(-1px); }
+.card-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.card-img { width: 40px; height: 40px; border-radius: var(--radius); object-fit: cover; flex-shrink: 0; background: var(--surface2); }
+.card-question { font-size: 14px; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-event { font-size: 12px; color: var(--text2); margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-outcomes { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.outcome-pill { font-family: var(--mono); font-size: 12px; padding: 3px 10px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); }
+.outcome-pill.yes { color: var(--green); border-color: rgba(63,185,80,.3); }
+.outcome-pill.no { color: var(--red); border-color: rgba(248,81,73,.3); }
+.card-meta { display: flex; gap: 14px; font-size: 12px; color: var(--text2); font-family: var(--mono); flex-wrap: wrap; }
+.card-meta .label { color: var(--text3); }
+.card-tags { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+.card-tag { font-size: 11px; padding: 1px 8px; border-radius: 10px; background: var(--surface2); color: var(--text2); }
+.card-badge { position: absolute; top: 8px; right: 8px; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; text-transform: uppercase; font-family: var(--mono); }
+.card-badge.new { background: rgba(88,166,255,.15); color: var(--blue); }
+.card-badge.expiring { background: rgba(210,153,34,.15); color: var(--orange); }
+
+/* Pagination */
+.pagination { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 20px 0 40px; }
+.page-btn { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 14px; font-size: 13px; color: var(--text2); cursor: pointer; font-family: var(--mono); transition: all .15s; }
+.page-btn:hover:not(:disabled) { border-color: var(--text3); color: var(--text); }
+.page-btn:disabled { opacity: .4; cursor: default; }
+.page-btn.active { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+.page-info { font-size: 13px; color: var(--text2); font-family: var(--mono); }
+
+/* Modal overlay */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 200; justify-content: center; align-items: flex-start; padding: 40px 20px; overflow-y: auto; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); max-width: 720px; width: 100%; padding: 24px; position: relative; }
+.modal-close { position: absolute; top: 12px; right: 16px; background: none; border: none; color: var(--text2); font-size: 22px; cursor: pointer; line-height: 1; }
+.modal-close:hover { color: var(--text); }
+.modal h2 { font-size: 18px; margin-bottom: 6px; line-height: 1.4; }
+.modal .detail-meta { font-size: 13px; color: var(--text2); margin-bottom: 16px; font-family: var(--mono); }
+
+.detail-section { margin-bottom: 16px; }
+.detail-section h3 { font-size: 14px; color: var(--text2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .05em; font-family: var(--mono); }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.detail-stat { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+.detail-stat .val { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+.detail-stat .lbl { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+/* Order book */
+.book-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+.book-table th { text-align: left; padding: 6px 8px; color: var(--text3); font-weight: 500; border-bottom: 1px solid var(--border); }
+.book-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.book-table .bid { color: var(--green); }
+.book-table .ask { color: var(--red); }
+
+/* Recent trades */
+.trades-list { max-height: 200px; overflow-y: auto; }
+.trade-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; font-family: var(--mono); border-bottom: 1px solid var(--border); }
+.trade-row .buy { color: var(--green); }
+.trade-row .sell { color: var(--red); }
+
+/* Loading & error states */
+.loading { text-align: center; padding: 60px 20px; color: var(--text2); }
+.loading .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; margin-bottom: 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-msg { text-align: center; padding: 40px 20px; color: var(--text2); }
+.error-msg .err-icon { font-size: 32px; margin-bottom: 8px; }
+.retry-btn { background: var(--green-bg); border: 1px solid var(--green); color: var(--green); border-radius: var(--radius); padding: 6px 16px; cursor: pointer; margin-top: 12px; font-size: 13px; }
+
+/* Empty state */
+.empty { text-align: center; padding: 60px 20px; color: var(--text3); }
+
+/* Footer */
+footer { border-top: 1px solid var(--border); padding: 20px 0; text-align: center; font-size: 12px; color: var(--text3); font-family: var(--mono); }
+
+/* Responsive */
+@media (max-width: 640px) {
+  .market-grid { grid-template-columns: 1fr; }
+  .header-inner { flex-direction: column; align-items: stretch; }
+  .search-box { max-width: 100%; }
+}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="wrap">
-    <div class="term-title">~/skills/polymarket — README for humans</div>
-    <h1><span class="pm">POLYMARKET</span><span class="x">×</span><span class="cc">CLAWCREEK</span></h1>
-    <p class="tagline">让你的 Agent 盯盘、算赔率、下单预测市场。<b>你说人话，它跑命令</b>——查行情免费免密钥，真下单花的是真 USDC。</p>
-    <div class="badges">
-      <span class="badge on">✓ 行情 / 赔率 / 订单簿</span>
-      <span class="badge on">✓ 余额 / 持仓 / 挂单</span>
-      <span class="badge on">✓ 下单 / 撤单（需密钥）</span>
-      <span class="badge on">✓ 多策略机会扫描</span>
-      <span class="badge">沙盒隔离执行</span>
-      <span class="badge">私钥加密存储</span>
+  <div class="container header-inner">
+    <div class="logo">
+      <span class="poly">POLYMARKET</span><span class="x">&times;</span><span class="cc">CLAWCREEK</span>
     </div>
+    <div class="search-box">
+      <span class="icon">&#x1F50D;</span>
+      <input type="text" id="searchInput" placeholder="Search markets... (e.g. bitcoin, trump, world cup)" />
+    </div>
+    <div class="freshness" id="freshness">Loading...</div>
   </div>
 </header>
 
-<div class="wrap">
-
-<section>
-  <h2><span class="n">01</span>30 秒上手</h2>
-  <div class="steps">
-    <div class="step"><div class="no">①</div><h4>安装技能</h4><p>技能市场找到 <b>Polymarket</b> → 安装到你的 Agent。装完就能查行情，不用任何密钥。</p></div>
-    <div class="step"><div class="no">②</div><h4>填密钥（想交易才需要）</h4><p>Brain 面板 → Skills → 本技能的「🔑 填写密钥」。弹窗关了随时从这里重新打开。</p></div>
-    <div class="step"><div class="no">③</div><h4>跟 Agent 说人话</h4><p>不用记命令。直接聊天：「世界杯谁夺冠赔率多少？」「帮我看看账户余额」。</p></div>
+<div class="container">
+  <div class="tag-bar" id="tagBar">
+    <!-- Tags populated by JS -->
   </div>
-  <div class="say">
-    <div class="bubble">Polymarket 上比特币年底破 20 万的市场现在什么价？</div>
-    <div class="bubble">扫一遍市场，找几个值得下手的机会，做成仪表盘给我</div>
-    <div class="bubble">用 5 USDC 买「Yes」，限价 0.35，先给我看预览再提交</div>
-    <div class="bubble">查下我的持仓和挂单，把没成交的都撤了</div>
+
+  <div class="stats-bar" id="statsBar"></div>
+
+  <div id="content">
+    <div class="loading"><div class="spinner"></div><br>Loading markets...</div>
   </div>
-  <p class="dim small">实时数据、账户状态，直接问 Agent 就行——这个页面是静态说明书，不拉你的账户。</p>
-</section>
 
-<section>
-  <h2><span class="n">02</span>密钥获取 · step by step</h2>
+  <div class="pagination" id="pagination" style="display:none;"></div>
+</div>
 
-  <h3>A. 钱包私钥（想动账户就必填）</h3>
-  <ol class="guide">
-    <li><b>准备一个「专用」钱包。</b>新建一个只放交易资金的小钱包，别用存大额资产的主钱包。</li>
-    <li><b>导出私钥。</b>以 MetaMask 为例：右上角账户菜单 → <kbd>账户详情</kbd> → <kbd>导出私钥</kbd>，输入钱包密码后复制那串 64 位十六进制（<code>0x…</code>）。</li>
-    <li><b>粘贴进 🔑 表单。</b>Brain → Skills → Polymarket →「🔑 填写密钥」→ <code>钱包私钥</code> 一栏。</li>
-  </ol>
-  <div class="co"><b>🔐 你的私钥去哪了？</b>加密落库，只在运行时注入一次性隔离沙盒；不进聊天记录、不发给模型、跑完随沙盒销毁。Agent 在对话里管你要私钥？那是违规——别给，来举报。</div>
-
-  <h3>B. Relayer API Key（要「真实下单」才需要）</h3>
-  <ol class="guide">
-    <li>浏览器打开 <b>polymarket.com</b>，用拥有上面那个钱包的账户登录（MetaMask 连接，或 email/Magic 登录）。</li>
-    <li>右上角头像 → <kbd>Settings</kbd>。</li>
-    <li>找到 <kbd>API Keys</kbd> 区域 → 点 <kbd>Create API Key</kbd>。</li>
-    <li>复制生成的 UUID（形如 <code>3f8a1c2d-…</code>），粘贴进 🔑 表单的 <code>Relayer API key</code> 一栏。</li>
-  </ol>
-  <p class="dim small">只查行情 / 赔率 / 余额？这个可以不填。它只在提交真实订单（gasless 下单）时用到。</p>
-
-  <h3>C. 存款钱包地址（可选，排障用）</h3>
-  <p class="small">一个私钥会派生出<b>好几个</b>链上地址，CLI 默认猜的那个可能不是你在网站上真正充值的账户。若出现「余额显示 0 / 下单说余额不足」：去 polymarket.com → Settings 复制页面显示的 <b>Deposit 地址</b>，填进表单的 <code>存款钱包地址</code>，强制对齐账户。</p>
-</section>
-
-<section>
-  <h2><span class="n">03</span>第一次交易前 · 起飞检查单</h2>
-  <p>新钱包不是填了私钥就能交易的。Agent 在首单前会自动跑一遍 <b>readiness gate</b>，你也可以自查：</p>
-  <div class="term">
-    <div class="bar">preflight — 首单前 agent 自动执行</div>
-    <pre><span class="c"># 1. 钱包对不对?  api_wallet 必须 == polymarket.com/settings 显示的 Deposit 地址</span>
-<span class="g">$</span> poly -o json wallet show
-<span class="c"># 2. 有没有钱?  余额为 0 且你确信充过值 = 钱包指错了(去填 wallet_address),不是让你再充</span>
-<span class="g">$</span> poly -o json clob balance --asset-type collateral
-<span class="c"># 3. 交易授权开了没?  配好 Relayer key 后 agent 会自动跑(= 网页版 Enable Trading)</span>
-<span class="g">$</span> poly approve   <span class="a"># gasless,一次就好</span></pre>
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <button class="modal-close" id="modalClose">&times;</button>
+    <div id="modalContent">
+      <div class="loading"><div class="spinner"></div><br>Loading market detail...</div>
+    </div>
   </div>
-  <div class="co warn"><b>⚠️ 充值只认官网。</b>USDC 只充到 polymarket.com「Deposit」页面显示的地址。<b>永远不要</b>往 CLI 打印的任何地址转账——派生地址对不上时，打过去的钱就躺在链上没人认了。</div>
-</section>
-
-<section>
-  <h2><span class="n">04</span>实用技巧</h2>
-  <h3>📊 仪表盘是「同一张卡」，不会越攒越多</h3>
-  <p class="small">每次扫描 / 查询 / 交易后，Agent 会原地刷新名为 <code>polymarket-dashboard</code> 的同一张 Artifact 卡（中/EN 双语，赔率≈0 的死市场已剔除，默认展示 24h 成交量 Top 50）。想要最新数据？说一句「刷新仪表盘」。</p>
-  <h3>🧪 先 dry-run，再真下单</h3>
-  <p class="small">Agent 下单默认先 <code>--dry-run</code> 本地签名出完整预览（价格 / 数量 / 名义金额 / 钱包），核对无误才 <code>--yes</code> 提交。你可以随口定规矩：「单笔别超 10 USDC」——它会遵守。</p>
-  <h3>🕵️ 机会扫描走预计算报告，快</h3>
-  <p class="small">「扫一遍市场找机会」不会现场爬 150 个接口——平台每小时预扫全市场，Agent 一次拉取 + 六策略并行分析（动量 / 均值回归 / 多结果套利 / 价差 / 无风险套利 / 聪明钱），再过一道确定性风控闸。结构性套利才允许自动执行，方向性判断一律先问你。</p>
-  <h3>🆓 白嫖党福利</h3>
-  <p class="small">不填任何密钥,行情 / 赔率 / 订单簿 / 任意地址的持仓查询全部可用。密钥只解锁「你自己的账户」。</p>
-</section>
-
-<section>
-  <h2><span class="n">05</span>疑难排查</h2>
-  <div class="tblwrap">
-  <table>
-    <tr><th>症状 / 报错</th><th>怎么回事 &amp; 怎么修</th></tr>
-    <tr><td>余额显示 0</td><td>十有八九是<b>钱包指错</b>而非没钱:一个私钥派生多个地址。去 polymarket.com → Settings 复制 Deposit 地址,填进 🔑 表单的「存款钱包地址」。</td></tr>
-    <tr><td>InsufficientAllowanceError</td><td>钱包没开交易授权。填了 Relayer key 的话让 Agent 跑 <b>poly approve</b>(gasless,自动);没填就去 polymarket.com 手动点一次「Enable Trading」。</td></tr>
-    <tr><td>maker address not allowed</td><td>真实下单必须走 deposit-wallet 流程 → 需要 <b>Relayer API Key</b>(上面 02-B 四步拿到)。</td></tr>
-    <tr><td>提示「需要填写凭证」</td><td>Brain → Skills → Polymarket → <b>「🔑 填写密钥」</b>随时重开表单。注意:<b>卸载技能会同时删除已存密钥</b>,重装后要重填(安全设计,不是 bug)。</td></tr>
-    <tr><td>dry-run 成功但真单失败</td><td>dry-run 只证明「签名没问题」,不证明「账户能成交」。过一遍上面 03 的起飞检查单:钱包一致 → 有余额 → 授权已开。</td></tr>
-    <tr><td>报的数字感觉不对</td><td>Agent 被要求<b>只报本次命令返回的数字</b>,读不到就明说失败。若它报了来路不明的数,让它「重新查一遍并给出原始输出」。</td></tr>
-  </table>
-  </div>
-</section>
-
-<section>
-  <h2><span class="n">06</span>安全红线</h2>
-  <div class="co danger"><b>🚨 三条铁律</b>
-  ① 私钥只进「🔑 填写密钥」表单，<b>永远不要</b>在聊天里发私钥——Agent 也被禁止索要。<br>
-  ② 只用专用小钱包玩，亏得起的钱才进预测市场。<br>
-  ③ 充值只认 polymarket.com Deposit 页面显示的地址。</div>
-  <p class="dim small">本技能在隔离沙盒里执行,不碰你 Agent 的其他数据;下单花的是你钱包里的真 USDC——盈亏自负,DYOR。</p>
-</section>
-
 </div>
 
 <footer>
-  <div>polymarket-skill · powered by <span style="color:var(--purple)">ClawCreek</span> sandbox · poly CLI</div>
-  <div style="margin-top:6px">$ 有问题？在聊天里直接问你的 Agent <span class="cur"></span></div>
+  <div class="container">
+    polymarket-explorer &middot; powered by <span style="color:var(--purple)">ClawCreek</span> gateway
+    &middot; data refreshed every 30 min
+  </div>
 </footer>
+
+<script>
+// ---------------------------------------------------------------------------
+// Config — the gateway is reached through clawcreek's same-origin proxy, never
+// directly. The proxy attaches the upstream X-CC-Proxy-Key server-side, so this
+// page holds no token; the gateway host is not meant to take browser traffic and
+// only answers requests carrying that key. Relative on purpose: this page is
+// served from the app host (/api/v1/pages/…), so it resolves to whichever
+// environment is serving it — https://api.clawcreek.ai/api/v1/market-live/catalog
+// in production — with no per-env build.
+// ---------------------------------------------------------------------------
+const API_BASE = window.POLYMARKET_API_BASE || '/api/v1/market-live/catalog';
+
+// State
+let currentTag = null;
+let currentPage = 1;
+let currentQuery = '';
+let perPage = 20;
+let searchTimeout = null;
+
+// ---------------------------------------------------------------------------
+// API helpers
+// ---------------------------------------------------------------------------
+async function apiFetch(path) {
+  const url = `${API_BASE}${path}`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+  return resp.json();
+}
+
+// ---------------------------------------------------------------------------
+// Tag bar
+// ---------------------------------------------------------------------------
+const FIXED_TAGS = [
+  { tag: null, label: 'All' },
+  { tag: 'hot', label: '🔥 Hot' },
+  { tag: 'new', label: '🆕 New' },
+  { tag: 'expiring', label: '⏳ Expiring' },
+  { tag: 'Sports', label: 'Sports' },
+  { tag: 'Politics', label: 'Politics' },
+  { tag: 'Crypto', label: 'Crypto' },
+  { tag: 'Pop Culture', label: 'Pop Culture' },
+  { tag: 'Business', label: 'Business' },
+  { tag: 'Science', label: 'Science' },
+  { tag: 'World', label: 'World' },
+  { tag: 'AI', label: 'AI' },
+  { tag: 'Elections', label: 'Elections' },
+  { tag: 'high_liquidity', label: '💰 High Liq' },
+];
+
+function renderTagBar(availableTags) {
+  const bar = document.getElementById('tagBar');
+  const tagCounts = {};
+  if (availableTags) {
+    availableTags.forEach(t => tagCounts[t.tag] = t.count);
+  }
+  bar.innerHTML = FIXED_TAGS.map(t => {
+    const count = t.tag ? (tagCounts[t.tag] || 0) : '';
+    const active = (currentQuery === '' && currentTag === t.tag) ? ' active' : '';
+    const countHtml = count ? `<span class="count">${count}</span>` : '';
+    return `<button class="tag-btn${active}" data-tag="${t.tag || ''}">${t.label}${countHtml}</button>`;
+  }).join('');
+
+  bar.querySelectorAll('.tag-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tag = btn.dataset.tag || null;
+      currentTag = tag;
+      currentPage = 1;
+      currentQuery = '';
+      document.getElementById('searchInput').value = '';
+      loadMarkets();
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Freshness
+// ---------------------------------------------------------------------------
+function renderFreshness(data) {
+  const el = document.getElementById('freshness');
+  if (!data.generated_at) { el.textContent = ''; return; }
+  const age = data.age_seconds || 0;
+  const mins = Math.floor(age / 60);
+  const stale = data.stale;
+  el.textContent = `Updated ${mins}m ago`;
+  el.className = `freshness${stale ? ' stale' : ''}`;
+}
+
+// ---------------------------------------------------------------------------
+// Format helpers
+// ---------------------------------------------------------------------------
+function fmtVol(v) {
+  if (!v || v === 0) return '$0';
+  if (v >= 1e6) return `$${(v / 1e6).toFixed(1)}M`;
+  if (v >= 1e3) return `$${(v / 1e3).toFixed(1)}K`;
+  return `$${Math.round(v)}`;
+}
+
+function fmtPrice(p) {
+  if (p === null || p === undefined) return '—';
+  const n = parseFloat(p);
+  if (isNaN(n)) return '—';
+  return `${(n * 100).toFixed(1)}%`;  // show as probability percentage
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ---------------------------------------------------------------------------
+// Render market cards
+// ---------------------------------------------------------------------------
+function renderMarkets(markets) {
+  if (!markets || markets.length === 0) {
+    return '<div class="empty">No markets found</div>';
+  }
+  return '<div class="market-grid">' + markets.map(m => {
+    const outcomes = m.outcomes || [];
+    const prices = m.outcome_prices || [];
+    const imgSrc = m.image || '';
+    const imgHtml = imgSrc
+      ? `<img class="card-img" src="${escHtml(imgSrc)}" alt="" onerror="this.style.display='none'">`
+      : `<div class="card-img"></div>`;
+
+    let outcomesHtml = '';
+    if (outcomes.length > 0 && prices.length > 0) {
+      outcomesHtml = '<div class="card-outcomes">' + outcomes.slice(0, 4).map((o, i) => {
+        const cls = o === 'Yes' ? 'yes' : (o === 'No' ? 'no' : '');
+        return `<span class="outcome-pill ${cls}">${escHtml(String(o))} ${fmtPrice(prices[i])}</span>`;
+      }).join('') + '</div>';
+    }
+
+    let badges = '';
+    if (m.is_new) badges += '<span style="color:var(--blue);font-size:11px;margin-right:6px;">NEW</span>';
+    if (m.is_expiring) badges += '<span style="color:var(--orange);font-size:11px;">EXPIRING</span>';
+
+    const tagsHtml = (m.tags || []).slice(0, 3).map(t =>
+      `<span class="card-tag">${escHtml(t)}</span>`
+    ).join('');
+
+    return `
+    <div class="market-card" data-cid="${escHtml(m.condition_id || '')}">
+      <div class="card-header">
+        ${imgHtml}
+        <div>
+          <div class="card-question">${escHtml(m.question || 'Untitled')}</div>
+          ${badges}
+        </div>
+      </div>
+      ${m.event_title ? `<div class="card-event">${escHtml(m.event_title)}</div>` : ''}
+      ${outcomesHtml}
+      <div class="card-meta">
+        <span><span class="label">Vol </span>${fmtVol(m.volume)}</span>
+        <span><span class="label">24h </span>${fmtVol(m.volume_24h)}</span>
+        <span><span class="label">Liq </span>${fmtVol(m.liquidity)}</span>
+      </div>
+      ${tagsHtml ? `<div class="card-tags">${tagsHtml}</div>` : ''}
+    </div>`;
+  }).join('') + '</div>';
+}
+
+// ---------------------------------------------------------------------------
+// Pagination
+// ---------------------------------------------------------------------------
+function renderPagination(total, page, perPage, totalPages) {
+  const el = document.getElementById('pagination');
+  if (totalPages <= 1) { el.style.display = 'none'; return; }
+  el.style.display = 'flex';
+
+  let html = '';
+  html += `<button class="page-btn" ${page <= 1 ? 'disabled' : ''} data-page="${page - 1}">&laquo; Prev</button>`;
+
+  // Show page numbers (max 7)
+  let start = Math.max(1, page - 3);
+  let end = Math.min(totalPages, start + 6);
+  start = Math.max(1, end - 6);
+
+  if (start > 1) html += `<button class="page-btn" data-page="1">1</button>`;
+  if (start > 2) html += `<span class="page-info">...</span>`;
+
+  for (let i = start; i <= end; i++) {
+    html += `<button class="page-btn${i === page ? ' active' : ''}" data-page="${i}">${i}</button>`;
+  }
+
+  if (end < totalPages - 1) html += `<span class="page-info">...</span>`;
+  if (end < totalPages) html += `<button class="page-btn" data-page="${totalPages}">${totalPages}</button>`;
+
+  html += `<button class="page-btn" ${page >= totalPages ? 'disabled' : ''} data-page="${page + 1}">Next &raquo;</button>`;
+  html += `<span class="page-info">${total} markets</span>`;
+
+  el.innerHTML = html;
+  el.querySelectorAll('.page-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      currentPage = parseInt(btn.dataset.page);
+      if (currentQuery) {
+        loadSearch();
+      } else {
+        loadMarkets();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Load markets (browse by tag)
+// ---------------------------------------------------------------------------
+async function loadMarkets() {
+  const content = document.getElementById('content');
+  content.innerHTML = '<div class="loading"><div class="spinner"></div><br>Loading markets...</div>';
+
+  try {
+    let url = `/v1/markets?page=${currentPage}&per_page=${perPage}`;
+    if (currentTag) url += `&tag=${encodeURIComponent(currentTag)}`;
+    const data = await apiFetch(url);
+
+    renderFreshness(data);
+    renderTagBar(data.available_tags);
+    renderStatsBar(data);
+    content.innerHTML = renderMarkets(data.markets);
+    renderPagination(data.total, data.page, data.per_page, data.total_pages);
+    attachCardListeners();
+  } catch (err) {
+    content.innerHTML = `<div class="error-msg">
+      <div class="err-icon">&#x26A0;</div>
+      <p>Failed to load markets: ${escHtml(err.message)}</p>
+      <button class="retry-btn" onclick="loadMarkets()">Retry</button>
+    </div>`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Load search results
+// ---------------------------------------------------------------------------
+async function loadSearch() {
+  if (!currentQuery) { loadMarkets(); return; }
+
+  const content = document.getElementById('content');
+  content.innerHTML = '<div class="loading"><div class="spinner"></div><br>Searching...</div>';
+
+  try {
+    const url = `/v1/markets/search?q=${encodeURIComponent(currentQuery)}&page=${currentPage}&per_page=${perPage}`;
+    const data = await apiFetch(url);
+
+    renderFreshness(data);
+    document.getElementById('statsBar').innerHTML =
+      `<span>Search: "${escHtml(currentQuery)}" — ${data.total} result${data.total !== 1 ? 's' : ''}</span>`;
+    content.innerHTML = renderMarkets(data.markets);
+    renderPagination(data.total, data.page, data.per_page, data.total_pages);
+    attachCardListeners();
+
+    // Deactivate tag buttons during search
+    document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
+  } catch (err) {
+    content.innerHTML = `<div class="error-msg">
+      <div class="err-icon">&#x1F50D;</div>
+      <p>Search failed: ${escHtml(err.message)}</p>
+      <button class="retry-btn" onclick="loadSearch()">Retry</button>
+    </div>`;
+  }
+}
+
+function renderStatsBar(data) {
+  const el = document.getElementById('statsBar');
+  const tag = data.tag || 'All';
+  el.innerHTML = `<span>${escHtml(tag)} — ${data.total} market${data.total !== 1 ? 's' : ''}</span>`;
+}
+
+// ---------------------------------------------------------------------------
+// Market detail modal
+// ---------------------------------------------------------------------------
+async function openMarketDetail(conditionId) {
+  const overlay = document.getElementById('modalOverlay');
+  const content = document.getElementById('modalContent');
+  overlay.classList.add('open');
+  content.innerHTML = '<div class="loading"><div class="spinner"></div><br>Loading live data...</div>';
+
+  try {
+    const data = await apiFetch(`/v1/markets/${encodeURIComponent(conditionId)}`);
+    content.innerHTML = renderDetail(data);
+  } catch (err) {
+    content.innerHTML = `<div class="error-msg">
+      <div class="err-icon">&#x26A0;</div>
+      <p>Failed to load market detail: ${escHtml(err.message)}</p>
+      <button class="retry-btn" onclick="openMarketDetail('${escHtml(conditionId)}')">Retry</button>
+    </div>`;
+  }
+}
+
+function renderDetail(d) {
+  const outcomes = d.outcomes || [];
+  const prices = d.outcome_prices || [];
+
+  // Outcome prices
+  let outcomesHtml = '';
+  if (outcomes.length > 0) {
+    outcomesHtml = '<div class="detail-section"><h3>Outcomes</h3><div class="detail-grid">' +
+      outcomes.map((o, i) => {
+        const p = prices[i];
+        const color = o === 'Yes' ? 'var(--green)' : (o === 'No' ? 'var(--red)' : 'var(--text)');
+        return `<div class="detail-stat"><div class="val" style="color:${color}">${fmtPrice(p)}</div><div class="lbl">${escHtml(String(o))}</div></div>`;
+      }).join('') + '</div></div>';
+  }
+
+  // Stats
+  const statsHtml = `<div class="detail-section"><h3>Stats</h3><div class="detail-grid">
+    <div class="detail-stat"><div class="val">${fmtVol(d.volume)}</div><div class="lbl">Total Volume</div></div>
+    <div class="detail-stat"><div class="val">${fmtVol(d.volume_24h)}</div><div class="lbl">24h Volume</div></div>
+    <div class="detail-stat"><div class="val">${fmtVol(d.liquidity)}</div><div class="lbl">Liquidity</div></div>
+    <div class="detail-stat"><div class="val">${d.active ? '<span style="color:var(--green)">Active</span>' : '<span style="color:var(--text3)">Closed</span>'}</div><div class="lbl">Status</div></div>
+  </div></div>`;
+
+  // Order books
+  let bookHtml = '';
+  if (d.order_books && Object.keys(d.order_books).length > 0) {
+    bookHtml = '<div class="detail-section"><h3>Order Book</h3>';
+    for (const [tid, book] of Object.entries(d.order_books)) {
+      const bids = (book.bids || []).slice(0, 5);
+      const asks = (book.asks || []).slice(0, 5);
+      if (bids.length === 0 && asks.length === 0) continue;
+      bookHtml += `<table class="book-table"><tr><th>Bid Price</th><th>Bid Size</th><th>Ask Price</th><th>Ask Size</th></tr>`;
+      const rows = Math.max(bids.length, asks.length);
+      for (let i = 0; i < rows; i++) {
+        const b = bids[i] || {};
+        const a = asks[i] || {};
+        bookHtml += `<tr>
+          <td class="bid">${b.price ? fmtPrice(b.price) : ''}</td>
+          <td class="bid">${b.size ? parseFloat(b.size).toFixed(1) : ''}</td>
+          <td class="ask">${a.price ? fmtPrice(a.price) : ''}</td>
+          <td class="ask">${a.size ? parseFloat(a.size).toFixed(1) : ''}</td>
+        </tr>`;
+      }
+      bookHtml += '</table>';
+    }
+    bookHtml += '</div>';
+  }
+
+  // Recent trades
+  let tradesHtml = '';
+  if (d.recent_trades && d.recent_trades.length > 0) {
+    tradesHtml = '<div class="detail-section"><h3>Recent Trades</h3><div class="trades-list">' +
+      d.recent_trades.slice(0, 15).map(t => {
+        const side = (t.side || '').toLowerCase();
+        const cls = side === 'buy' ? 'buy' : 'sell';
+        const price = t.price ? fmtPrice(t.price) : '—';
+        const size = t.size ? `$${parseFloat(t.size).toFixed(2)}` : '';
+        const time = t.timestamp ? new Date(t.timestamp * 1000).toLocaleTimeString() : (t.created_at || '');
+        return `<div class="trade-row"><span class="${cls}">${side.toUpperCase()} ${price}</span><span>${size}</span><span style="color:var(--text3)">${time}</span></div>`;
+      }).join('') + '</div></div>';
+  }
+
+  const desc = d.description ? `<div class="detail-section"><h3>Description</h3><p style="font-size:13px;color:var(--text2)">${escHtml(d.description).slice(0, 500)}</p></div>` : '';
+
+  return `
+    <h2>${escHtml(d.question || 'Market Detail')}</h2>
+    <div class="detail-meta">
+      <span style="color:var(--green)">LIVE</span> &middot;
+      Fetched at ${d.fetched_at ? new Date(d.fetched_at).toLocaleTimeString() : 'now'} &middot;
+      ${escHtml(d.condition_id || '')}
+    </div>
+    ${outcomesHtml}${statsHtml}${bookHtml}${tradesHtml}${desc}
+    <div style="margin-top:12px;text-align:right">
+      <a href="https://polymarket.com/event/${escHtml(d.slug || d.condition_id || '')}" target="_blank" style="font-size:13px">
+        View on Polymarket &rarr;
+      </a>
+    </div>
+  `;
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+// ---------------------------------------------------------------------------
+// Event listeners
+// ---------------------------------------------------------------------------
+function attachCardListeners() {
+  document.querySelectorAll('.market-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const cid = card.dataset.cid;
+      if (cid) openMarketDetail(cid);
+    });
+  });
+}
+
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
+// Search input with debounce
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  clearTimeout(searchTimeout);
+  const q = e.target.value.trim();
+  searchTimeout = setTimeout(() => {
+    currentQuery = q;
+    currentPage = 1;
+    if (q) {
+      loadSearch();
+    } else {
+      loadMarkets();
+    }
+  }, 400);
+});
+
+// Enter key in search
+document.getElementById('searchInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    clearTimeout(searchTimeout);
+    currentQuery = e.target.value.trim();
+    currentPage = 1;
+    if (currentQuery) {
+      loadSearch();
+    } else {
+      loadMarkets();
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Init
+// ---------------------------------------------------------------------------
+renderTagBar([]);
+loadMarkets();
+</script>
 
 </body>
 </html>
