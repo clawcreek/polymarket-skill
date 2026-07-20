@@ -134,11 +134,20 @@ that operation needs.
 
 The gateway provides three endpoints for browsing, searching, and inspecting markets.
 
-**Base URL**: `https://api.clawcreek.ai/api/v1/market-live` — always. Go through the clawcreek
-proxy; **never call the gateway host directly.** The gateway sits on a public IP and answers only
-requests carrying the upstream `X-CC-Proxy-Key`, which the proxy attaches server-side. That means
-you need no token here — but it also means a direct call to the gateway is rejected, not merely
-discouraged. The deploy layer may inject an env-appropriate base URL; fall back to the one above.
+**Base URL**: `https://api.clawcreek.ai/api/v1/market-live/catalog` — always. The paths below are
+appended to it verbatim, so a browse call is
+`https://api.clawcreek.ai/api/v1/market-live/catalog/v1/markets`.
+
+The `/catalog` segment is **not optional**: the proxy routes on it (`/{service}/{rest}`), and the
+services it knows are `catalog`, `gamma`, `clob`, `data`, `report`, `relayer`. Drop it and the proxy
+reads `v1` as the service name and answers **404 `unknown service`** — the request never reaches the
+gateway at all.
+
+Go through the clawcreek proxy; **never call the gateway host directly.** The gateway sits on a
+public IP and answers only requests carrying the upstream `X-CC-Proxy-Key`, which the proxy attaches
+server-side. That means you need no token here — but it also means a direct call to the gateway is
+rejected, not merely discouraged. The deploy layer may inject an env-appropriate base URL; fall back
+to the one above.
 
 ### Browse by tag — `GET /v1/markets`
 
