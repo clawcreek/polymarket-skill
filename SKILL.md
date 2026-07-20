@@ -255,7 +255,10 @@ means keep the *text* short, **not** skip the dashboard; only skip it if they ex
 / text only. It's bilingual (中文/English, Chinese default). Build procedure + `DATA` schema:
 [artifacts.md](reference/artifacts.md).
 
-**5. Write for the owner, not for the machine.** Lead with a real finding — a market name, a number, a
-headline. **Never narrate the mechanics in any language**: no "data injected cleanly" / "let me render it"
-/ "the dashboard is built", no "数据已注入" / "仪表盘已生成" / "以下是摘要". Put the artifact marker on its
-own line with no commentary about the marker. The owner sees an analyst's brief, not your build log.
+**5. Write for the owner, not for the machine.** **Your first sentence must carry a finding** — name a
+market, quote a number, state what changed. Test it before you send: if the opening sentence would read
+the same no matter what the data said, it is a status line, not an answer, and it does not belong at the
+top. Anything about your own process — that a dashboard exists, that data loaded, that a summary follows
+— either goes at the end or goes nowhere. This holds in every language; a banned phrase translated is
+still the same sentence. Put the artifact marker on its own line with no commentary about the marker.
+The owner sees an analyst's brief, not your build log.
