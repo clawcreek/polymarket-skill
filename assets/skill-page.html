@@ -210,7 +210,8 @@
     <tr><td>查<b>任意地址</b>的持仓</td><td class="no">不用</td><td class="no">不用</td><td class="small">「看看这个地址持仓」</td></tr>
     <tr><td>查<b>我的</b>余额 / 持仓 / 挂单</td><td class="req">要</td><td class="no">不用</td><td class="small">「我的账户还有多少钱？」</td></tr>
     <tr><td><b>预览</b>下单（不提交）</td><td class="req">要</td><td class="no">不用</td><td class="small">「买 5 刀 Yes，先给我看预览」</td></tr>
-    <tr><td><b>真实下单 / 撤单</b></td><td class="req">要</td><td class="req">要</td><td class="small">「限价 0.35 买入，提交」</td></tr>
+    <tr><td><b>真实下单</b>（提交）</td><td class="req">要</td><td class="req">要</td><td class="small">「限价 0.35 买入，提交」</td></tr>
+    <tr><td><b>撤单</b></td><td class="req">要</td><td class="no">不用</td><td class="small">「把我那笔挂单撤了」</td></tr>
     <tr><td><b>领取赢的钱</b></td><td class="req">要</td><td class="req">要</td><td class="small">「有什么可以领的？帮我领」</td></tr>
   </table>
   </div>
@@ -239,7 +240,8 @@
     <tr><td>导出钱包私钥</td><td>—</td><td class="yes">不用（在 MetaMask 里）</td></tr>
     <tr><td>看我的余额 / 持仓</td><td><b>钱包私钥</b></td><td class="yes">不用</td></tr>
     <tr><td>技能查你的存款地址</td><td>—</td><td class="yes">不用（技能自动查）<sup>*</sup></td></tr>
-    <tr><td><b>真实下单 / 撤单 / 领奖</b></td><td><b>私钥 + Relayer key</b></td><td class="req">要（拿 Relayer key）</td></tr>
+    <tr><td><b>真实下单 / 领奖</b></td><td><b>私钥 + Relayer key</b></td><td class="req">要（拿 Relayer key）</td></tr>
+    <tr><td><b>撤单</b></td><td><b>钱包私钥</b></td><td class="yes">不用</td></tr>
     <tr><td><b>充值 USDC</b></td><td>—</td><td class="req">要</td></tr>
   </table>
   </div>
@@ -247,7 +249,7 @@
 
   <h3>A. 钱包私钥</h3>
   <div class="co"><b>不填会怎样？</b>
-    查行情、赔率、订单簿、机会扫描、看板 —— <b>全都照常用</b>。只有「看<b>我自己</b>的余额/持仓/订单」和「下单、撤单、领奖」才用得到它。
+    查行情、赔率、订单簿、机会扫描、看板 —— <b>全都照常用</b>。只有「看<b>我自己</b>的余额/持仓/订单」和「下单、撤单、领奖」才用得到它（撤单只要私钥，不要 Relayer key）。
     <br><b>要上网吗？</b><span class="yes">不用</span> —— 私钥在你自己的钱包 App 里导出，<b>不需要访问 polymarket.com</b>。</div>
   <div class="co danger"><b>⚠️ 先准备一个「专用」小钱包</b>
     新建一个只放交易资金的钱包，<b>不要用存有大额资产的主钱包</b>。填进来的私钥能动这个钱包里的钱。</div>
@@ -290,7 +292,7 @@
   <ol class="guide">
     <li>打开 <a href="https://polymarket.com/settings?tab=relayer-api-keys" target="_blank" rel="noopener">polymarket.com/settings（API Keys）</a>，
         用<b>拥有上面那个钱包的账户</b>登录 —— 可用 <kbd>Continue with Google</kbd>、<b>邮箱 + 6 位验证码</b>，或直接<b>连接 MetaMask</b>。</li>
-    <li>在 <kbd>Settings</kbd> 的 <kbd>API Keys</kbd> 页，创建一个 <b>Relayer API key</b>。</li>
+    <li>在 <kbd>Settings</kbd> 的 <kbd>API Keys</kbd> 页，创建一个 <b>Relayer API key</b>。<br><span class="small">找不到这一页？直链有时是 <code>?tab=api-keys</code>；两个都打不开就在 Settings 的页签列表里找 <b>API Keys</b>。</span></li>
     <li><b>长什么样：</b>一串 <b>36 位 UUID</b>，形如 <code>01967c03-b8c8-7000-8f68-8b8eaec6fd3d</code>。复制后粘贴进「🔑 填写密钥」→ <code>Relayer API key</code>。</li>
   </ol>
   <div class="co warn"><b>⚠️ 别拿错</b>
@@ -392,7 +394,7 @@
     <tr><td>提示「没有存款钱包地址」</td><td>这个钱包<b>从没在 polymarket.com 登录过</b>，官方还没给你开账户。去官网用它<b>登录一次</b>即可。</td></tr>
     <tr><td>赢了但没见到钱</td><td>结算<b>不会自动打款</b>。跟 Agent 说<b>「看看我有什么可以领的」</b> —— 它会找出可赎回的持仓并直接帮你领（需 Relayer key）。</td></tr>
     <tr><td>maker address not allowed</td><td>真实下单必须走 deposit-wallet 流程 → 需要 <b>Relayer API Key</b>（见「🔑 拿密钥 / B」）。</td></tr>
-    <tr><td>InsufficientAllowanceError</td><td>钱包没开交易授权。填了 Relayer key 就让 Agent 跑一次授权（gasless）；没填就去 polymarket.com 手动点 <kbd>Enable Trading</kbd>。</td></tr>
+    <tr><td>InsufficientAllowanceError</td><td>钱包没开交易授权。填了 Relayer key 就让 Agent 跑一次授权（gasless）——<b>这一步需要 Relayer key</b>，没填的话 Agent 跑不了，只能你自己去 polymarket.com 手动点 <kbd>Enable Trading</kbd>。</td></tr>
     <tr><td>下单被拒 · 数量太小</td><td>低于该市场的<b>最小下单量</b>（活跃市场目前多为 <b>5 份额</b>）。注意是份额不是美元 —— 加大金额或提高价格再试。</td></tr>
     <tr><td>预览成功但真单失败</td><td>预览只证明<b>签名没问题</b>。过一遍「交易 &amp; 领奖 / 起飞检查」：钱包认出来 → 有余额 → 授权已开。</td></tr>
     <tr><td>polymarket.com 打不开</td><td>该网站<b>只在部分海外地区可访问</b>。拿密钥和充值需要它；<b>查行情不受影响</b>。</td></tr>
@@ -482,7 +484,11 @@
     panels.forEach(function(p){ p.hidden = p.dataset.panel!==tab; });
     results.hidden = true;
     window.scrollTo({top:0, behavior:'smooth'});
-    if(location.hash.slice(1)!==tab) history.replaceState(null,'','#'+tab);
+    // No history.replaceState here: this page is served into a sandboxed iframe
+    // without allow-same-origin, so the document has an opaque origin and any
+    // replaceState call carrying a URL throws SecurityError. The iframe src also
+    // never carries a fragment, so a synced hash could not be read back anyway.
+    // Tab state lives in memory for the life of the page.
   }
   btns.forEach(function(b){ b.addEventListener('click', function(){ q.value=''; qhint.textContent=''; show(b.dataset.tab); }); });
 
@@ -537,7 +543,8 @@
   q.addEventListener('input', function(){ clearTimeout(timer); timer = setTimeout(function(){ search(q.value); }, 120); });
   q.addEventListener('keydown', function(e){ if(e.key==='Escape'){ q.value=''; search(''); q.blur(); } });
 
-  // 深链:#keys 等直接开对应 tab
+  // 深链(#keys 等)在独立打开本页时有效;嵌在 Activity 里时 iframe 的 src 不带
+  // fragment,这里读到空串,自然落回第一个 tab。
   var start = (location.hash||'').slice(1);
   show(panels.some(function(p){return p.dataset.panel===start;}) ? start : 'start');
 })();
