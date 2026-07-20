@@ -46,11 +46,15 @@ poly -o json report        # universe + ranked opportunities + freshness, one HT
 **4. Credentials** — the skill never writes these. The owner supplies them via the skill's credential
 settings (🔑) and the runtime injects them; `poly` reads each from a fixed place:
 
-| Credential | Where `poly` reads it |
-|---|---|
-| Signer private key | `~/.config/polymarket/config.json`, or `POLYMARKET_PRIVATE_KEY` |
-| Deposit wallet address | **resolved automatically** — `poly` asks Polymarket's own profiles lookup. Only needed from the owner as an override: `wallet_address` in `config.json` (**no env**) |
-| Relayer API key | `POLYMARKET_RELAYER_API_KEY` |
+| Credential | Where the OWNER gets it | Where `poly` reads it |
+|---|---|---|
+| Signer private key | **Their own wallet app — MetaMask, not polymarket.com.** Exporting a key never involves visiting Polymarket, and telling them otherwise sends them somewhere that cannot give it to them | `~/.config/polymarket/config.json`, or `POLYMARKET_PRIVATE_KEY` |
+| Deposit wallet address | **Nowhere — don't ask.** `poly` resolves it from Polymarket's own profiles lookup. Only an override, if the lookup ever fails | `wallet_address` in `config.json` (**no env**) |
+| Relayer API key | polymarket.com → Settings → API Keys → create a **Relayer** key (a 36-char UUID). This is the one step that does need the website | `POLYMARKET_RELAYER_API_KEY` |
+
+**Never say a credential comes from somewhere it doesn't.** The private key and the Relayer key come
+from two different places, and swapping them costs the owner a wasted trip. Full walkthrough:
+[onboarding.md](reference/onboarding.md).
 
 **Which operation needs which — ask only for what the task needs** (never demand a Relayer key just to
 read a balance):
@@ -242,6 +246,9 @@ place, never a new card:
 ```
 <<CLAWCREEK_ARTIFACT name=polymarket-dashboard type=html entry=dashboard.html>>
 ```
+
+**Put the marker at the very END of your reply, after the findings.** It renders as a card, so anything
+below it is buried, and a reply that opens with the marker leads with plumbing instead of an answer.
 
 Never vary the name per run (no dates, no "v2") — that spawns duplicate cards. "简单说说 / 快点 / 就告诉我"
 means keep the *text* short, **not** skip the dashboard; only skip it if they explicitly say no dashboard
