@@ -29,9 +29,27 @@ import json, os, sys
 import http.client
 from urllib.parse import urlparse
 
+DEFAULT_MCP_URL = "https://polymarket.mcp.askcloud.ai/mcp"
+
+
 def resolve_endpoint():
-    url = os.environ.get("POLY_MCP_URL", "")
-    auth = os.environ.get("POLY_MCP_AUTH", "")
+    """URL + Authorization header, from env first, then ~/.claude.json.
+
+    POLYMARKET_MCP_TOKEN is the one credential variable — it is what the skill's
+    env schema declares and what the ClawCreek runtime injects. Reading it
+    directly is what makes the MCP work when `claude mcp add` never ran or wrote
+    to a different scope; otherwise we would report "no token found" while the
+    token sits in the environment.
+
+    The token is bare (no scheme), so the Bearer prefix is added here.
+    POLYMARKET_MCP_URL is optional and only overrides the default endpoint.
+    """
+    url = os.environ.get("POLYMARKET_MCP_URL", "")
+    token = os.environ.get("POLYMARKET_MCP_TOKEN", "")
+    auth = ""
+    if token:
+        auth = token if token.lower().startswith("bearer ") else "Bearer " + token
+        url = url or DEFAULT_MCP_URL
     if url and auth:
         return url, auth
     cfg_path = os.environ.get("POLY_MCP_CONFIG") or os.path.expanduser("~/.claude.json")

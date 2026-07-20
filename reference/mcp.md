@@ -15,9 +15,22 @@ through the helper, which works regardless of the hook:
     assets/poly-mcp.sh screen_markets '{"sort_by":"volume_spike","interval":"24h","min_liquidity":20000,"min_volume_24h":100000,"limit":10}'
     assets/poly-mcp.sh get_order_book_depth '{"token_id":"123...","notional":100}'
 
-The helper reads the URL + bearer token from `~/.claude.json` (`mcpServers.polymarket`)
-and never prints the token. It prints the tool's JSON result to stdout, or
+The helper never prints the token. It prints the tool's JSON result to stdout, or
 `{"error":…}` with exit 1 on failure.
+
+### Where it looks for credentials
+
+In order, first hit wins:
+
+| Source | Vars |
+|---|---|
+| Environment | **`POLYMARKET_MCP_TOKEN`** — the one credential variable, and what the runtime injects. Bare token; the `Bearer` prefix is added for you. `POLYMARKET_MCP_URL` optionally overrides the endpoint, otherwise the public one is used |
+| Config file | `~/.claude.json` → `mcpServers.polymarket` (override the path with `POLY_MCP_CONFIG`) |
+
+`POLYMARKET_MCP_TOKEN` is the name the skill's env schema declares, so **the MCP
+works whether or not `claude mcp add` ran**. If you get
+`{"error":"no polymarket MCP token/url found in config"}`, neither source had
+credentials — check the environment before assuming the token is missing.
 
 ## Speed: never loop single calls — go native, or batch
 
