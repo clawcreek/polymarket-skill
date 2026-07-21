@@ -1,6 +1,6 @@
 ---
 name: polymarket
-description: Query and trade on Polymarket prediction markets — search markets, check live odds/order books, view positions and balances, place and cancel orders, and run a multi-agent opportunity scan that hunts mispricings and arbitrage across strategies. Use when the user mentions Polymarket, prediction-market odds, betting on an event/election/crypto outcome, wants to check or trade a market's probability, or asks to scan/find Polymarket opportunities.
+description: Query and trade on Polymarket prediction markets end-to-end — search markets, check live odds/order books, view positions and balances, place and cancel orders, set up and activate the trading account (one-time deposit-wallet deploy + approvals), fund it from another chain, collect winnings, and run a multi-agent opportunity scan that hunts mispricings and arbitrage. Use when the user mentions Polymarket or prediction markets (预测市场), wants to bet on / buy Yes or No of an event, election, or crypto outcome (下单/买入/押注), asks about a market's odds or probability (赔率/概率), wants to set up, activate, or fund the trading account (开户/激活/充值), asks to collect or redeem winnings (领奖), or asks to scan/find Polymarket opportunities (扫描机会).
 ---
 
 # Polymarket
@@ -73,7 +73,9 @@ the owner only supplies it if the lookup can't (see the note under the table).
 | **`buy`/`sell` submitted for real** | ✅ | auto | **✅** |
 | `clob cancel` / `cancel-orders` / `cancel-market` / `cancel-all` | ✅ | auto | — |
 | **`poly redeem`** (collect winnings) | ✅ | auto | **✅** |
-| **`poly approve`** | ✅ | auto | **✅** |
+| `poly deposit scan` / `send` (fund the account) | ✅ | auto | — |
+| **`poly deposit deploy`** (one-time activation) | ✅ | auto | **✅** |
+| **`poly approve`** (one-time allowances) | ✅ | auto | **✅** |
 
 - **The deposit wallet is resolved for you, and never guessed.** `poly` uses the owner's pinned
   `wallet_address` if set, else asks Polymarket's profiles lookup (the source their docs call
@@ -125,7 +127,9 @@ that operation needs.
 | Account: balance / positions / portfolio / orders / trades | `clob balance` · `data positions` · `data value` · `clob orders` · `clob trades` | [commands.md](reference/commands.md) |
 | Placing & cancelling orders | `buy` · `sell` · `clob cancel*` | **[trading.md](reference/trading.md)** |
 | **Collecting winnings** | `poly redeem` · `data positions` → `redeemable` | **[trading.md](reference/trading.md)** |
-| First-time setup: credentials, funding, activation | — | **[onboarding.md](reference/onboarding.md)** |
+| First-time setup: sign-in, Relayer key, funding | — | **[onboarding.md](reference/onboarding.md)** |
+| **Account activation** (one-time, agent-run) | `deposit deploy` · `approve` | **[onboarding.md](reference/onboarding.md)** step 7 |
+| **Funding** (user → agent wallet → account) | `deposit scan` · `deposit send` | **[onboarding.md](reference/onboarding.md)** step 5 |
 | **Opportunity scanning** (multi-agent) | — | [orchestration.md](reference/orchestration.md) · [strategies/](reference/strategies/) |
 | Dashboard artifact | — | [artifacts.md](reference/artifacts.md) |
 | Multi-step recipes | — | [recipes.md](reference/recipes.md) |

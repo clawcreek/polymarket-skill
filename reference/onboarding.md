@@ -171,35 +171,33 @@ Notes:
 
 ## 7. Activation — the agent deploys and approves (one-time; the user does nothing)
 
-With the Relayer key in place, the agent activates the account **itself**. The relayer API is **not
-region-blocked** — call `https://relayer-v2.polymarket.com` directly. (If `POLYMARKET_RELAYER_URL`
-points at a proxy and these calls fail, drop the override for these calls — the direct host works.)
+With the Relayer key in place, the agent activates the account **itself** — two idempotent commands,
+in this order:
 
-1. **Already deployed?** (public, no auth needed)
+1. **Deploy the deposit wallet:**
 
-       curl -s "https://relayer-v2.polymarket.com/deployed?address=<AGENT_EOA>&type=WALLET"
+       poly -o json deposit deploy
 
-   `{"deployed": true}` → skip to approvals (3).
+   This checks whether the wallet is already deployed (then it's a clean no-op), submits the
+   official signature-free `WALLET-CREATE` to Polymarket's relayer (which pays the gas), and polls
+   until the deploy confirms — usually well under a minute. It needs `POLYMARKET_RELAYER_API_KEY`
+   (step 6) and a wallet that has signed in once (step 4); its error messages name exactly which
+   one is missing.
 
-2. **Deploy** — a `WALLET-CREATE` submit. The payload has **no user-signature field**; the two
-   headers are the entire auth:
+2. **Grant the trading allowances:**
 
-       curl -s -X POST https://relayer-v2.polymarket.com/submit \
-         -H "Content-Type: application/json" \
-         -H "RELAYER_API_KEY: $POLYMARKET_RELAYER_API_KEY" \
-         -H "RELAYER_API_KEY_ADDRESS: <AGENT_EOA>" \
-         -d '{"type":"WALLET-CREATE","from":"<AGENT_EOA>","to":"0x00000000000Fb5C9ADea0298D729A0CB3823Cc07"}'
+       poly -o json approve
 
-   A 200 with `"state":"STATE_NEW"` means the deploy is underway (the relayer pays the gas).
-   Re-poll `/deployed` every ~10s until `true` — usually well under a minute.
+   Every approval passes **except one expected failure**: the auto-redeem operator
+   (`operator … is not in the allowed list`). That one is normal, is not needed for trading, and
+   must not be retried or reported as an error.
 
-3. **Approvals** — `poly -o json approve`. Every approval passes **except one expected failure**:
-   the auto-redeem operator (`operator … is not in the allowed list`). That one is normal, is not
-   needed for trading, and must not be retried or reported as an error.
+3. **Verify:**
 
-4. **Verify** — `poly -o json clob balance --asset-type COLLATERAL` now succeeds and shows the
-   funded amount. (This exact call returns `invalid authorization` while the wallet is undeployed —
-   which is how you detect a not-yet-activated account.)
+       poly -o json clob balance --asset-type COLLATERAL
+
+   Succeeds and shows the funded amount. (This exact call returns `invalid authorization` while the
+   wallet is undeployed — which is how you detect a not-yet-activated account.)
 
 The officially documented order is **deploy → fund → approve**. Bridge deposits do credit the
 not-yet-deployed address too, so if the money arrived before the deploy, nothing is lost — just
