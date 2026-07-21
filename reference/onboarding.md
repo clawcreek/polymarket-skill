@@ -1,9 +1,14 @@
 # Onboarding: walk the owner through credentials, funding, and first trade
 
 Use this when the owner wants anything beyond public market reads and isn't set up yet — or when a
-command fails for a missing credential. **Walk them one step at a time**: give the current step, wait
-for them to do it, confirm, then the next. Never dump the whole page at them. The
-signer key is **already injected** (the agent's own wallet) — you never ask for it; see step 2.
+command fails for a missing credential.
+
+**Walk them one step at a time — strictly.** Give **only the current step**, then **wait** for them to
+do it and confirm before you reveal the next one. **Do not list, number, preview, or summarize the later
+steps** — no "预告后续" tables, no "接下来还有 2 步" rundowns. Several asks at once is exactly what
+overwhelms people and makes them give up. One ask → wait → confirm → next ask. Keep each turn to a single
+thing the user has to do. The signer key is **already injected** (the agent's own wallet) — you never
+ask for it; see step 2.
 
 Owner-facing steps below use the app's **actual current wording** (in quotes). Translate into the
 owner's language, but keep the quoted button/menu names so they can find them on screen.
@@ -160,16 +165,21 @@ Notes:
   *"Gasless transactions require a Builder API Key or Relayer API Key"* or *"maker address not allowed,
   use the deposit wallet flow"*.
 
-## 7. First live trade — gate on all three
+## 7. Before any real order — check funded, and STOP if not
 
-Before the first real order in a session:
-1. **Wallet resolves** — `wallet show` prints `api_wallet` + `wallet_source`. Nothing to verify by hand
-   (poly won't use a guessed address). If it *fails* instead, they haven't logged in to Polymarket yet —
-   step 4, then retry.
-2. **Funded** — `clob balance --asset-type collateral` is non-zero. If `0`, check the Deposit screen for
-   a **pending sub-minimum transfer** before saying "deposit more".
-3. **Approved** — run `poly approve` once (gasless; needs the Relayer key). Without it the first
-   order fails with `InsufficientAllowanceError`.
+**Never attempt an order the account can't pay for.** Before building ANY buy/sell, run these checks in
+order and **stop at the first that fails** — do not retry, do not "try anyway", do not go hunting through
+markets. One clear sentence about what's missing, then wait.
+
+1. **Wallet resolves** — `poly -o json wallet show` prints `api_wallet` + `wallet_source`. If it *fails*,
+   the wallet hasn't signed in to Polymarket yet → step 4, then retry.
+2. **Funded** — `poly -o json clob balance --asset-type collateral`. **If it's `0` or below the order
+   size: STOP.** Ask the user to fund (step 5) — one message: send USDC + a little gas to the agent's
+   wallet, and the agent will deposit it. Do **not** place the order and do **not** keep scanning /
+   retrying while unfunded — that just burns the run. (If they say they funded but it still reads `0`,
+   re-run `deposit scan`: the deposit hop may not have run, or a sub-minimum transfer is pending.)
+3. **Approved** — `poly approve` once (gasless; needs the Relayer key). Without it the first order fails
+   with `InsufficientAllowanceError`.
 
 ## Common failure → what to actually tell them
 
@@ -177,7 +187,7 @@ Before the first real order in a session:
 |---|---|---|
 | `No private key configured` | the agent's wallet key isn't injected yet | say the wallet isn't wired up yet and stop — this is a setup/injection issue, **not** something the user fetches |
 | `no deposit wallet address … no profile for this signer` | never logged in to Polymarket with this wallet | step 4 — log in once, then retry. Not a bug, don't work around it |
-| Balance is `0` but they funded it | usually a **pending sub-minimum deposit** (those don't bounce back) | check the Deposit screen. The address itself is authoritative now, so this is no longer a "wrong wallet" symptom |
+| Balance is `0` after they sent funds | the deposit hop hasn't run, or a sub-minimum transfer is pending | re-run `deposit scan` (is the USDC on the agent's wallet, `sendable`?), then `deposit send`. Don't say "send more" until you've checked |
 | They won but saw no money | winnings aren't auto-paid | step 8 — `data positions` → `redeemable: true` → `poly redeem` |
 | `Gasless transactions require a Builder API Key or Relayer API Key` | brand-new wallet, deposit wallet not deployed yet → needs the one-time Relayer key | step 6 |
 | `maker address not allowed, use the deposit wallet flow` | no Relayer key | step 6 |

@@ -13,9 +13,12 @@ all three, once (don't re-run before every order):
    (`config.json` | `polymarket_profile`). Both are authoritative — poly refuses to guess an address —
    so there is **nothing to hand-verify**. If the command *fails* with "no deposit wallet address", the
    signer has never logged in to Polymarket: say exactly that and stop ([wallet-safety.md](wallet-safety.md)).
-2. **Funded.** `poly -o json clob balance --asset-type collateral` → non-zero USDC.
-   If `0`: the address is trustworthy, so it's probably genuinely unfunded — but check the Deposit
-   screen for a **pending sub-minimum transfer** (those don't bounce back) before saying "deposit more".
+2. **Funded — hard stop if not.** `poly -o json clob balance --asset-type collateral`. **If it's `0` or
+   below the order size, STOP: do not dry-run, do not scan markets, do not "try anyway".** Ask the user
+   to fund in one message (send USDC + a little gas to the agent's wallet; the agent then deposits —
+   onboarding step 5), and wait. Trying to trade an unfunded account just spins the whole run.
+   (Funded-but-reads-`0`? Re-run `deposit scan`: the deposit hop may not have run, or a sub-minimum
+   transfer is pending.)
 3. **Approved for trading.** With a Relayer key configured, run **`poly approve`** once (gasless; sets
    the deposit-wallet allowances the exchange needs — the CLI equivalent of the website's
    "Enable Trading"). Without a Relayer key the owner must complete "Enable Trading" on
