@@ -46,15 +46,16 @@ poly -o json report        # universe + ranked opportunities + freshness, one HT
 **4. Credentials** — the skill never writes these. The owner supplies them via the skill's credential
 settings (🔑) and the runtime injects them; `poly` reads each from a fixed place:
 
-| Credential | Where the OWNER gets it | Where `poly` reads it |
+| Credential | Where it comes from | Where `poly` reads it |
 |---|---|---|
-| Signer private key | **Their own wallet app — MetaMask, not polymarket.com.** Exporting a key never involves visiting Polymarket, and telling them otherwise sends them somewhere that cannot give it to them | `~/.config/polymarket/config.json`, or `POLYMARKET_PRIVATE_KEY` |
-| Deposit wallet address | **Nowhere — don't ask.** `poly` resolves it from Polymarket's own profiles lookup. Only an override, if the lookup ever fails | `wallet_address` in `config.json` (**no env**) |
-| Relayer API key | polymarket.com → Settings → API Keys → create a **Relayer** key (a 36-char UUID). This is the one step that does need the website | `POLYMARKET_RELAYER_API_KEY` |
+| Signer private key | **Already injected — this is the agent's own wallet, and the key is provided to the skill for you. Assume it is present; never ask the user to fetch, export, or paste it, and never mention MetaMask.** | `POLYMARKET_PRIVATE_KEY` (or `~/.config/polymarket/config.json`) |
+| CLOB API creds | **Nothing to do — derived automatically from the signer key** (`poly` signs to create/derive them). Never a user step. | (handled by `poly` at runtime) |
+| Deposit wallet address | **Nowhere — don't ask.** `poly` resolves it from the signer key (Polymarket's profiles lookup, else deterministic derivation). Only an override, if resolution ever fails | `wallet_address` in `config.json` (**no env**) |
+| Relayer API key | **One-time setup only.** polymarket.com → Settings → API Keys → create a **Relayer** key (a 36-char UUID), registered to the agent's wallet address. Needed once to deploy + approve the deposit wallet (and for redeem); after that, trading is signer-key only | `POLYMARKET_RELAYER_API_KEY` |
 
-**Never say a credential comes from somewhere it doesn't.** The private key and the Relayer key come
-from two different places, and swapping them costs the owner a wasted trip. Full walkthrough:
-[onboarding.md](reference/onboarding.md).
+**The signer key is a given — the agent's wallet is already wired up.** The only thing a user is ever
+asked for is the **one-time Relayer key** (when they first want to trade) and **funds**. Full
+walkthrough: [onboarding.md](reference/onboarding.md).
 
 **Which operation needs which — ask only for what the task needs** (never demand a Relayer key just to
 read a balance):
@@ -229,14 +230,15 @@ query as permission to trade.
 with it off **everything escalates**, even a perfect structural arb. When on, only allowlisted structural
 arbs (`risk-free-arb`, `multi-outcome-arb`) within hard caps may go unattended — still dry-run first.
 
-**3. Never send funds to `api_wallet`, and never work around a wallet error.** `poly` resolves the
-deposit wallet from an authoritative source only (the owner's pin, else Polymarket's profiles lookup)
-and **fails rather than derive one** — so trading against the wrong account is off the table, and you
-don't need to hand-verify the address anymore. What still holds: **`api_wallet` is never a deposit
-target** — funding goes only through the website's Deposit screen. If resolution fails, the owner has
-never logged in to Polymarket with this signer: say that and stop. A `0` balance is now most likely
-genuinely unfunded, but check the Deposit screen for a **pending sub-minimum transfer** before telling
-them to send more. Details: [wallet-safety.md](reference/wallet-safety.md).
+**3. Funding goes to the *agent's wallet*; the agent deposits — don't work around a wallet error.** The
+user sends USDC (+ a little gas) to the **agent's own wallet** (`wallet address`); the **agent** then
+moves it into the Polymarket account (`api_wallet`) via `poly deposit send` (onboarding step 5). The user
+**never sends straight to `api_wallet`** — that's the account, not an intake, and a direct send risks a
+stuck/pending deposit. `poly` resolves `api_wallet` from an authoritative source only (the owner's pin,
+else Polymarket's profiles lookup) and **fails rather than derive one**, so trading against the wrong
+account is off the table. If resolution fails, this signer has never logged in to Polymarket: say that
+and stop. A `0` balance most likely means the deposit hop hasn't run or is pending — re-check `deposit
+scan` / `clob balance` before asking for more. Details: [wallet-safety.md](reference/wallet-safety.md).
 
 **4. When you pulled market data, the dashboard is the deliverable.** After any scan, any multi-market
 view, any balance/positions view, emit the `polymarket-dashboard` artifact **proactively**, and **refresh

@@ -2,11 +2,11 @@
 
 ## The three addresses (say this to the owner; they will confuse them)
 
-| Address | What it is | Holds money? |
+| Address | What it is | Money? |
 |---|---|---|
-| **Signer EOA** | derived from the private key; their MetaMask account | ❌ signs only |
-| **Deposit / proxy wallet** | the account Polymarket assigns; funds + approvals live here | ✅ **this is "their money"** |
-| `api_wallet` (what the CLI prints) | the deposit wallet, resolved authoritatively (below) | ✅ same as above |
+| **Agent wallet (signer EOA)** | the agent's own wallet (the injected key). Signs everything; in this skill it's **also the funding intake** — the user sends here and the agent forwards it on | ⚠️ **transiently** — only between the user's transfer and the deposit hop |
+| **Deposit / proxy wallet** | the Polymarket account assigned on deploy; the pUSD collateral + approvals live here | ✅ **this is "their money"** |
+| `api_wallet` (what the CLI prints) | that deposit wallet, resolved authoritatively (below). The user never sends straight to it — the agent deposits into it | ✅ same as above |
 
 ## How `poly` resolves the deposit wallet — and why it refuses to guess
 
@@ -32,9 +32,12 @@ So `poly` accepts only authoritative sources, in order:
 
 ## What still loses money
 
-**Never send funds to `api_wallet`** (or to the signer EOA). It is the *account*, not a deposit target.
-Funding goes **only** through polymarket.com's Deposit screen, to the address that screen shows. Wrong
-chain or wrong address is **irreversible**; suggest a small test transfer first.
+**The user funds the *agent's wallet*, not `api_wallet`.** Give them the address from `poly wallet
+address`, and have them send USDC **+ a little native gas** there; the agent then moves it into
+`api_wallet` itself (`poly deposit send`). The trap is a **direct** send to `api_wallet` — it's the
+*account*, not an intake, and can sit stuck/pending. Wrong chain or wrong address is **irreversible**;
+suggest a small test transfer first, and make sure the gas token rides along or the agent can't forward
+the funds.
 
 ## When resolution fails
 
@@ -53,5 +56,6 @@ The address is trustworthy now, so `0` most often means genuinely unfunded. Stil
 
 1. Check the Deposit screen for a **pending** transfer — a deposit **below the minimum doesn't bounce
    back**; it sits pending until later deposits push the total over the threshold.
-2. Confirm they deposited to the address that screen showed (not to their MetaMask/signer address).
+2. Confirm the user sent to the **agent's wallet** (`poly wallet address`), on the agreed chain, **with**
+   the gas token — and that the agent's `deposit send` hop actually ran (`deposit scan` → `sendable`).
 3. Only then: "not funded yet".

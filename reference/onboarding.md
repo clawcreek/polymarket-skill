@@ -2,8 +2,8 @@
 
 Use this when the owner wants anything beyond public market reads and isn't set up yet — or when a
 command fails for a missing credential. **Walk them one step at a time**: give the current step, wait
-for them to do it, confirm, then the next. Never dump the whole page at them, and never ask them to
-paste a private key into chat — it goes in the skill's credential settings.
+for them to do it, confirm, then the next. Never dump the whole page at them. The
+signer key is **already injected** (the agent's own wallet) — you never ask for it; see step 2.
 
 Owner-facing steps below use the app's **actual current wording** (in quotes). Translate into the
 owner's language, but keep the quoted button/menu names so they can find them on screen.
@@ -25,36 +25,22 @@ them, that's the reason — say so plainly and stop; don't improvise workarounds
 | **Actually place / cancel orders** | ✅ | auto | ✅ (place only) |
 | **Collect winnings** (`poly redeem`) | ✅ | auto | ✅ |
 
-Only **two** things to ask the owner for: the **signer key**, and — when they want to trade — the
-**Relayer API key**. The deposit wallet resolves itself (step 3). Don't ask for a Relayer key just to
-check a balance.
+The signer key is **already injected** (step 2) — never ask for it. So the only things a user is ever
+asked for are, when they want to trade: the **one-time Relayer API key**, and **funds**. The deposit
+wallet resolves itself (step 3). Don't ask for a Relayer key just to check a balance.
 
-## 2. Signer private key → the skill's credential settings
+## 2. The agent's wallet — already set up, nothing to fetch
 
-The **path differs between phone and desktop** — ask which they're on first. Most owners are on phone.
+The signer key **is already injected**: this is the **agent's own wallet**, wired into the skill for
+you. You never ask the user to export, copy, or paste a private key, and you never mention MetaMask.
 
-**MetaMask mobile (iOS / Android)**
-1. Open MetaMask; at the top, use the **account selector** to pick the account they'll trade with.
-2. Tap the **three dots** next to that account.
-3. Tap **"Private keys"** (plural).
-4. Enter the MetaMask password.
-5. Tap the icon next to the **network** to copy the key.
-   ⚠️ A multi-chain account lists a key **per network** — they must pick the **EVM / Ethereum** one.
-   A Solana key will not work at all.
+Confirm it's live and show its address, so the user knows which wallet is theirs to fund:
 
-**MetaMask browser extension**
-1. Click the **account selector** at the top.
-2. Click the **three vertical dots** next to the account → **"Account details"**.
-3. Click **"Private key"** (singular) and enter the password.
-4. **Press and hold** **"Hold to reveal Private Key"**.
-5. Copy it, then click **"Done"**.
+    poly -o json wallet address     # the agent's wallet (the address the user will fund)
 
-> The old "account menu → account details → export private key" path no longer matches either app —
-> mobile has **no "Account details" screen**; the extension **requires** it. Use the right one.
-
-Then: they paste it into **the skill's credential settings (🔑)**, not into chat. It is encrypted and
-injected at runtime. MetaMask's own warning is worth repeating: *never share this key with anyone* —
-and watch for clipboard snooping / screen sharing while it's on screen.
+The CLOB API credentials used to read the account and sign orders are **derived automatically** from
+this key — there is no separate credential step. If `wallet address` errors with *no key configured*,
+the key isn't injected yet — say so plainly and stop; don't send the user hunting for one.
 
 ## 3. Deposit wallet address → resolved automatically, don't ask for it
 
@@ -74,57 +60,105 @@ once", not "something is broken" — don't work around it.
 *Override, rarely needed:* if the resolved address ever looks wrong to them, they can pin the address
 from polymarket.com/settings as `wallet_address` in the skill's credential settings — a pin always wins.
 
-**Still true, and still the way money gets lost:** this address is their *account*, **not a deposit
-target**. Never send funds to it (or to their MetaMask address) — deposits go only through the website's
-Deposit screen (step 5).
+**Two different addresses — keep them straight.** The resolved `api_wallet` is the Polymarket **account**
+that holds the pUSD collateral — the **user never sends straight to it**. In this skill, funding goes to
+the **agent's own wallet** (`wallet address`), and the **agent** moves it into `api_wallet` itself
+(step 5). So the only correct transfer for the user is **→ the agent's wallet**; a direct send to
+`api_wallet` risks a stuck/pending deposit.
 
-## 4. Polymarket account (login options)
+## 4. Polymarket account — sign in *as the agent's wallet*
 
-Any one of: **"Continue with Google"** · **email + a 6-digit code** (then **"Continue"**) · or
-**connect a crypto wallet** (MetaMask / Rabby / Phantom). The proxy wallet is deployed automatically
-on first login.
+The account must be the **agent's own wallet** (so the Relayer key in step 6 registers to the right
+address). Sign in with a **wallet connection** — import the agent's key into MetaMask / Rabby and
+**Connect** — **not** "Continue with Google" or email, which would create a different account not tied
+to the agent's key.
 
-During wallet sign-up Polymarket asks them to sign a connect message and then **"Enable Trading"**
-(a message signature, not a token-approval popup). Have them complete it.
+1. Get the agent's wallet address:  `poly -o json wallet address`
+2. On `polymarket.com`, **connect that wallet**, sign the connect message, then complete
+   **"Enable Trading"** (a message signature, not a token-approval popup). This creates the account and
+   deploys the proxy — one-time.
 
-## 5. Deposit USDC (funding)
+Then get the **Relayer API key** (step 6) — that's what lets the agent actually place orders and claim
+winnings.
 
-1. Click **"Deposit"**.
-2. Choose crypto: **"Use Crypto"** → **"Transfer Crypto"**. (Card / Coinbase options also exist.)
-3. Pick asset + chain — **USDC on Polygon** is the default and the cheapest path.
-4. **Copy the deposit address from their profile** and send to exactly that address.
-5. Wait for confirmation, then **refresh the page**.
+## 5. Funding — user sends to the *agent's wallet*, then the agent deposits
 
-**Minimums (Polygon USDC: about $2; Ethereum: about $5; Bitcoin/Tron: about $7).** These change —
-Polymarket's own docs are stale on this, and the live list is `bridge.polymarket.com/supported-assets`.
-Treat the numbers here as approximate and tell the owner to trust the Deposit screen.
+The money goes to the **agent's own wallet** first; the agent then moves it into the Polymarket deposit
+wallet itself. The user's part is one transfer to an address you give them.
 
-🔴 **Money-losing traps — say these out loud before they send:**
-- **Send only to the address the Deposit screen shows.** Wrong chain or wrong address is
-  **irreversible**. Suggest a small test transfer first.
-- **Never send to their MetaMask/signer address.** It signs; it does not hold funds.
-- **Below the minimum, funds don't bounce back** — they sit pending until later deposits push the
-  total over the threshold.
-- All deposits convert to **pUSD on Polygon** as trading collateral.
+**5a — tell the user where / what / how much gas, all three clearly.**
+1. **Address** — the agent's wallet:  `poly -o json wallet address`
+2. **Chain + token** — **USDC on Polygon** is the default (cheapest; Polygon gas is tiny). If the user's
+   funds already sit on another supported chain (Base, Arbitrum, BSC, …), use that — don't force a
+   switch. See what's where first: `poly -o json deposit scan`.
+3. **A little gas, in the same transfer** — the agent pays a small on-chain fee to move the funds in, so
+   the user must include a bit of the chain's **native token** alongside the USDC (e.g. ~**0.5 POL** on
+   Polygon, or the chain's equivalent — roughly $0.20–0.50). Without it the deposit can't be sent.
+   `deposit scan` prints `gas_native` / `gas_needed`, so you can name the exact amount.
 
-## 6. Relayer API key → only needed to place orders
+   > Ask like: *"给这个 agent 钱包 `0x…` 转 **X USDC**(在 **Polygon** 上),再顺带转 **~0.5 POL** 当 gas
+   > —— 我要用它把钱充进 Polymarket,一次转账两样一起发就行。"*
 
-Reads and dry-runs never need this. Get it when they're ready to actually trade.
+**5b — the agent moves it in (the agent's job, not the user's).** Once the transfer lands (re-run
+`deposit scan`: USDC **and** native both present, `sendable: true`):
 
-1. Logged in on `polymarket.com`, open **Settings → the API Keys page**
-   (`polymarket.com/settings?tab=relayer-api-keys`; some docs link `?tab=api-keys` — if one tab name
-   isn't there, look for **API Keys** in the Settings tab list).
-2. Create a **Relayer API key**.
-3. It's a **36-character UUID** (e.g. `01967c03-b8c8-7000-8f68-8b8eaec6fd3d`). Paste it into the
-   skill's credential settings.
+    poly -o json deposit send --chain <chain> --token USDC --amount <amt>
+
+It sends the USDC onto Polymarket's bridge, which credits the account as **pUSD** on Polygon, paying gas
+out of the native token the user sent. **This deposit hop is the only gas the agent ever spends** —
+deploy / approve / redeem all stay gasless via the Relayer key.
+
+🔴 **Money-losing traps — say these before the user sends:**
+- **Send to the exact address `wallet address` printed, on the agreed chain.** Wrong chain / wrong
+  address is **irreversible**. A small test transfer first is wise.
+- **Include the gas token.** USDC alone on a zero-gas wallet can't be moved on — the agent gets stuck.
+  If they forget, just ask for a little of the native token; don't improvise.
+- **Bridge minimums apply** (Polygon ~$2, etc.; live list `bridge.polymarket.com/supported-assets`).
+  Below the minimum a deposit sits pending instead of crediting.
+- All funds end up as **pUSD on Polygon** — the trading collateral.
+
+## 6. One-time Relayer API key → the *why*, and how to ask for it
+
+**This is the one credential you ever ask the user for.** Lead with *why*, so it doesn't feel like a
+random hoop — reads and previews never need it, so only bring it up when they actually want to trade.
+
+**Why it's needed — say this in plain words.** Placing and cancelling orders is off-chain and uses only
+the agent's injected key; no extra key there. But *before the very first order*, the agent's **deposit
+wallet** (the on-chain account that holds the trading collateral) has to be **deployed** and set to
+**approve** the exchange to spend its funds. Those are one-time on-chain steps, done **gaslessly through
+Polymarket's own relayer** — and on-chain that relayer is **permissioned**: only Polymarket's relayer is
+allowed to deploy the wallet, so there is genuinely no way to skip it or do it ourselves (we checked).
+The Relayer API key is what authorizes that one-time deploy + approve. **After it's done once, every
+later trade is signer-key-only** — you won't ask again. (The same key also makes payout claims,
+`poly redeem`, gasless.)
+
+**Prerequisite — the wallet must have logged in to Polymarket once (step 4).** The key is minted from,
+and registered to, the **agent's own wallet**, so that wallet needs a Polymarket account first. Give the
+user the exact address:
+
+    poly -o json wallet address     # the agent's wallet — the one to sign in with and register the key to
+
+**Getting the key:**
+1. Signed in to `polymarket.com` **as the agent's wallet** (step 4), open **Settings → the API Keys
+   page** (`polymarket.com/settings?tab=relayer-api-keys`; if that tab name isn't there, look for
+   **API Keys** in the Settings tab list).
+2. Create a **Relayer API key** — a **36-character UUID** (e.g. `01967c03-b8c8-7000-8f68-8b8eaec6fd3d`).
+3. Paste it into the skill's credential settings (🔑); it's stored encrypted and injected as
+   `POLYMARKET_RELAYER_API_KEY`.
+
+**How to ask — say what / why / where in one breath, e.g.:** *"要下第一单,需要你帮个一次性的忙:用这个
+agent 钱包(地址 `0x…`)登录一次 polymarket.com,在 Settings → API Keys 创建一个 **Relayer key**(36 位
+UUID)发给我。这一步只为把钱包在链上**部署+授权**一次(链上规定只有 Polymarket 的 relayer 能做),做完之后
+交易就只用钱包本身、不再需要它了。你现在查行情、预览下单都不受影响。"*
 
 Notes:
-- The key is registered to the **signer EOA** — it is not derivable from the private key, which is why
-  it has to be supplied.
-- Don't confuse it with **Builder API** credentials (`?tab=builder`), which are a key + secret +
-  passphrase trio. That's a different thing.
-- Without it: reads and `--dry-run` still work, but a live submit is rejected by the CLOB with
-  *"maker address not allowed, use the deposit wallet flow"*.
+- Registered to the **agent's wallet EOA** — and **not derivable from the private key**, which is the
+  whole reason it has to be supplied by hand.
+- Don't confuse it with **Builder API** credentials (`?tab=builder`) — a key + secret + passphrase trio.
+  You want the **Relayer** key.
+- Without it: reads and `--dry-run` work, but the first live submit / deploy is rejected —
+  *"Gasless transactions require a Builder API Key or Relayer API Key"* or *"maker address not allowed,
+  use the deposit wallet flow"*.
 
 ## 7. First live trade — gate on all three
 
@@ -141,10 +175,11 @@ Before the first real order in a session:
 
 | Symptom | Real cause | What to say |
 |---|---|---|
-| `No private key configured` | signer key not in settings | "缺少签名私钥" + step 2 |
+| `No private key configured` | the agent's wallet key isn't injected yet | say the wallet isn't wired up yet and stop — this is a setup/injection issue, **not** something the user fetches |
 | `no deposit wallet address … no profile for this signer` | never logged in to Polymarket with this wallet | step 4 — log in once, then retry. Not a bug, don't work around it |
 | Balance is `0` but they funded it | usually a **pending sub-minimum deposit** (those don't bounce back) | check the Deposit screen. The address itself is authoritative now, so this is no longer a "wrong wallet" symptom |
 | They won but saw no money | winnings aren't auto-paid | step 8 — `data positions` → `redeemable: true` → `poly redeem` |
+| `Gasless transactions require a Builder API Key or Relayer API Key` | brand-new wallet, deposit wallet not deployed yet → needs the one-time Relayer key | step 6 |
 | `maker address not allowed, use the deposit wallet flow` | no Relayer key | step 6 |
 | `InsufficientAllowanceError` | approvals not set | `poly approve` (step 7) |
 | polymarket.com won't load | region | step 0 — say it plainly |
