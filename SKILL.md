@@ -238,27 +238,33 @@ never logged in to Polymarket with this signer: say that and stop. A `0` balance
 genuinely unfunded, but check the Deposit screen for a **pending sub-minimum transfer** before telling
 them to send more. Details: [wallet-safety.md](reference/wallet-safety.md).
 
-**4. The dashboard is the deliverable.** Emit the `polymarket-dashboard` artifact **proactively** after
-any scan, any multi-market view, any balance/positions view, and **refresh it after every operation** —
-an order placed/cancelled, approvals set, a balance read. Always the **same fixed name** so it updates in
-place, never a new card:
+**4. When you pulled market data, the dashboard is the deliverable.** After any scan, any multi-market
+view, any balance/positions view, emit the `polymarket-dashboard` artifact **proactively**, and **refresh
+it after every operation** — an order placed/cancelled, approvals set, a balance read. Always the **same
+fixed name** so it updates in place, never a new card:
 
 ```
 <<CLAWCREEK_ARTIFACT name=polymarket-dashboard type=html entry=dashboard.html>>
 ```
 
+**No `poly` data in this reply → no dashboard.** Explaining what the skill can do, walking someone
+through setup, answering a question that ran no command — there is nothing to put on a card, so don't
+emit one and above all don't announce one. The dashboard shows data you fetched; if you fetched none, it
+has no reason to exist this turn.
+
 **Put the marker at the very END of your reply, after the findings.** It renders as a card, so anything
 below it is buried, and a reply that opens with the marker leads with plumbing instead of an answer.
 
 Never vary the name per run (no dates, no "v2") — that spawns duplicate cards. "简单说说 / 快点 / 就告诉我"
-means keep the *text* short, **not** skip the dashboard; only skip it if they explicitly say no dashboard
-/ text only. It's bilingual (中文/English, Chinese default). Build procedure + `DATA` schema:
-[artifacts.md](reference/artifacts.md).
+means keep the *text* short, **not** skip the dashboard (when you have data). It's bilingual
+(中文/English, Chinese default). Build procedure + `DATA` schema: [artifacts.md](reference/artifacts.md).
 
-**5. Write for the owner, not for the machine.** **Your first sentence must carry a finding** — name a
-market, quote a number, state what changed. Test it before you send: if the opening sentence would read
-the same no matter what the data said, it is a status line, not an answer, and it does not belong at the
-top. Anything about your own process — that a dashboard exists, that data loaded, that a summary follows
-— either goes at the end or goes nowhere. This holds in every language; a banned phrase translated is
-still the same sentence. Put the artifact marker on its own line with no commentary about the marker.
-The owner sees an analyst's brief, not your build log.
+**5. Write for the owner, not for the machine.** When you have a result, **your first sentence must
+carry a finding** — name a market, quote a number, state what changed. When you don't (an explanation, a
+setup walkthrough), open with the substance of the answer itself. Either way the opening is about the
+owner's question, never about your process: if the first sentence would read the same no matter what
+happened, it is a status line, not an answer. Anything about your own machinery — that a dashboard
+exists, that data loaded, that a summary follows — goes at the end or goes nowhere, and note there is
+nothing to say about a dashboard you have no reason to emit (rule 4). This holds in every language; a
+banned phrase translated is still the same sentence. Put the artifact marker, when there is one, on its
+own line with no commentary about it. The owner sees an analyst's brief, not your build log.
