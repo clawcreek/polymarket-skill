@@ -79,12 +79,12 @@ address). Sign in with a **wallet connection** — import the agent's key into M
 to the agent's key.
 
 1. Get the agent's wallet address:  `poly -o json wallet address`
-2. On `polymarket.com`, **connect that wallet**, sign the connect message, then complete
-   **"Enable Trading"** (a message signature, not a token-approval popup). This creates the account and
-   deploys the proxy — one-time.
+2. On `polymarket.com`, **connect that wallet** and sign the connect message. If an
+   **"Enable Trading"** prompt appears, complete it; **if it never appears, that is normal** — signing
+   in only creates the account/profile. The on-chain deposit wallet gets deployed later by the agent
+   itself (step 7), so there is nothing else to do here.
 
-Then get the **Relayer API key** (step 6) — that's what lets the agent actually place orders and claim
-winnings.
+Then get the **Relayer API key** (step 6) — the credential that authorizes that activation.
 
 ## 5. Funding — user sends to the *agent's wallet*, then the agent deposits
 
@@ -103,6 +103,10 @@ wallet itself. The user's part is one transfer to an address you give them.
 
    > Ask like: *"给这个 agent 钱包 `0x…` 转 **X USDC**(在 **Polygon** 上),再顺带转 **~0.5 POL** 当 gas
    > —— 我要用它把钱充进 Polymarket,一次转账两样一起发就行。"*
+
+   **Amount: at least $2** — the bridge's per-chain minimum is about **$2**; anything below sits
+   pending at the bridge (it does not bounce back) until later deposits push the total over the line.
+   Name a number that clears it with margin.
 
 **5b — the agent moves it in (the agent's job, not the user's).** Once the transfer lands (re-run
 `deposit scan`: USDC **and** native both present, `sendable: true`):
@@ -131,11 +135,11 @@ random hoop — reads and previews never need it, so only bring it up when they 
 the agent's injected key; no extra key there. But *before the very first order*, the agent's **deposit
 wallet** (the on-chain account that holds the trading collateral) has to be **deployed** and set to
 **approve** the exchange to spend its funds. Those are one-time on-chain steps, done **gaslessly through
-Polymarket's own relayer** — and on-chain that relayer is **permissioned**: only Polymarket's relayer is
-allowed to deploy the wallet, so there is genuinely no way to skip it or do it ourselves (we checked).
-The Relayer API key is what authorizes that one-time deploy + approve. **After it's done once, every
-later trade is signer-key-only** — you won't ask again. (The same key also makes payout claims,
-`poly redeem`, gasless.)
+Polymarket's own relayer** — on-chain, only Polymarket's relayer may deploy the wallet (the factory is
+permissioned; verified). The Relayer API key is what authorizes the agent to trigger that deploy +
+approve through the relayer API — **the agent runs the whole activation itself once the key is in
+place (step 7); the user's only job is this key**. After it's done once, every later trade is
+signer-key-only — you won't ask again. (The same key also makes payout claims, `poly redeem`, gasless.)
 
 **Prerequisite — the wallet must have logged in to Polymarket once (step 4).** The key is minted from,
 and registered to, the **agent's own wallet**, so that wallet needs a Polymarket account first. Give the
@@ -165,7 +169,43 @@ Notes:
   *"Gasless transactions require a Builder API Key or Relayer API Key"* or *"maker address not allowed,
   use the deposit wallet flow"*.
 
-## 7. Before any real order — check funded, and STOP if not
+## 7. Activation — the agent deploys and approves (one-time; the user does nothing)
+
+With the Relayer key in place, the agent activates the account **itself**. The relayer API is **not
+region-blocked** — call `https://relayer-v2.polymarket.com` directly. (If `POLYMARKET_RELAYER_URL`
+points at a proxy and these calls fail, drop the override for these calls — the direct host works.)
+
+1. **Already deployed?** (public, no auth needed)
+
+       curl -s "https://relayer-v2.polymarket.com/deployed?address=<AGENT_EOA>&type=WALLET"
+
+   `{"deployed": true}` → skip to approvals (3).
+
+2. **Deploy** — a `WALLET-CREATE` submit. The payload has **no user-signature field**; the two
+   headers are the entire auth:
+
+       curl -s -X POST https://relayer-v2.polymarket.com/submit \
+         -H "Content-Type: application/json" \
+         -H "RELAYER_API_KEY: $POLYMARKET_RELAYER_API_KEY" \
+         -H "RELAYER_API_KEY_ADDRESS: <AGENT_EOA>" \
+         -d '{"type":"WALLET-CREATE","from":"<AGENT_EOA>","to":"0x00000000000Fb5C9ADea0298D729A0CB3823Cc07"}'
+
+   A 200 with `"state":"STATE_NEW"` means the deploy is underway (the relayer pays the gas).
+   Re-poll `/deployed` every ~10s until `true` — usually well under a minute.
+
+3. **Approvals** — `poly -o json approve`. Every approval passes **except one expected failure**:
+   the auto-redeem operator (`operator … is not in the allowed list`). That one is normal, is not
+   needed for trading, and must not be retried or reported as an error.
+
+4. **Verify** — `poly -o json clob balance --asset-type COLLATERAL` now succeeds and shows the
+   funded amount. (This exact call returns `invalid authorization` while the wallet is undeployed —
+   which is how you detect a not-yet-activated account.)
+
+The officially documented order is **deploy → fund → approve**. Bridge deposits do credit the
+not-yet-deployed address too, so if the money arrived before the deploy, nothing is lost — just
+deploy and continue.
+
+## 8. Before any real order — check funded, and STOP if not
 
 **Never attempt an order the account can't pay for.** Before building ANY buy/sell, run these checks in
 order and **stop at the first that fails** — do not retry, do not "try anyway", do not go hunting through
@@ -188,16 +228,17 @@ markets. One clear sentence about what's missing, then wait.
 | `No private key configured` | the agent's wallet key isn't injected yet | say the wallet isn't wired up yet and stop — this is a setup/injection issue, **not** something the user fetches |
 | `no deposit wallet address … no profile for this signer` | never logged in to Polymarket with this wallet | step 4 — log in once, then retry. Not a bug, don't work around it |
 | Balance is `0` after they sent funds | the deposit hop hasn't run, or a sub-minimum transfer is pending | re-run `deposit scan` (is the USDC on the agent's wallet, `sendable`?), then `deposit send`. Don't say "send more" until you've checked |
-| They won but saw no money | winnings aren't auto-paid | step 8 — `data positions` → `redeemable: true` → `poly redeem` |
-| `Gasless transactions require a Builder API Key or Relayer API Key` | brand-new wallet, deposit wallet not deployed yet → needs the one-time Relayer key | step 6 |
+| They won but saw no money | winnings aren't auto-paid | step 9 — `data positions` → `redeemable: true` → `poly redeem` |
+| `invalid authorization` (CLOB balance / creds) | **deposit wallet not deployed** — not a bad key, not a login problem, not a proxy problem | run activation (step 7); with no Relayer key yet, step 6 first |
+| `Gasless transactions require a Builder API Key or Relayer API Key` | no Relayer key configured yet (it authorizes activation) | step 6 to get it, then step 7 |
 | `maker address not allowed, use the deposit wallet flow` | no Relayer key | step 6 |
-| `InsufficientAllowanceError` | approvals not set | `poly approve` (step 7) |
+| `InsufficientAllowanceError` | approvals not set | `poly approve` (step 7.3) |
 | polymarket.com won't load | region | step 0 — say it plainly |
 
 When something fails, **name the missing credential or the real cause and stop**. Don't silently try
 other routes, don't guess, don't fabricate a balance or a status.
 
-## 8. Collecting winnings — don't let them leave money on the table
+## 9. Collecting winnings — don't let them leave money on the table
 
 When a market they bet on resolves, the payout **does not arrive by itself**, and the owner usually
 doesn't know there's anything to claim.
