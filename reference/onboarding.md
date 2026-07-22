@@ -78,6 +78,12 @@ address). Sign in with a **wallet connection** — import the agent's key into M
 **Connect** — **not** "Continue with Google" or email, which would create a different account not tied
 to the agent's key.
 
+**Where the owner gets the agent's private key** — tell them this exact path (it is the platform's
+only export surface; you cannot and must not paste the key in chat yourself):
+ClawCreek → this agent's **大脑 (Brain)** → **概况 (Overview)** tab → **Agent Wallet (on-chain)**
+card → **「🔑 导出私钥」** button → confirm → copy the `0x…` key shown once. Then in MetaMask:
+**Import account** → paste → verify the imported address matches the agent's wallet address exactly.
+
 1. Get the agent's wallet address:  `poly -o json wallet address`
 2. On `polymarket.com`, **connect that wallet** and sign the connect message. If an
    **"Enable Trading"** prompt appears, complete it; **if it never appears, that is normal** — signing
@@ -147,13 +153,20 @@ user the exact address:
 
     poly -o json wallet address     # the agent's wallet — the one to sign in with and register the key to
 
-**Getting the key:**
-1. Signed in to `polymarket.com` **as the agent's wallet** (step 4), open **Settings → the API Keys
-   page** (`polymarket.com/settings?tab=relayer-api-keys`; if that tab name isn't there, look for
+**Getting the key — give the owner all five steps, in order (assume they will follow them literally):**
+1. **Export the agent's private key** from ClawCreek: 大脑 (Brain) → 概况 (Overview) →
+   **Agent Wallet (on-chain)** card → 「🔑 导出私钥」→ confirm → copy the `0x…` key. Also give them
+   the agent's wallet address (`poly -o json wallet address`) so they can verify later.
+2. **Import into MetaMask**: Import account → paste the key → the imported address must equal the
+   agent's wallet address exactly.
+3. Signed in to `polymarket.com` **as that imported account** (step 4 — wallet connect + sign, never
+   Google/email), open **Settings → the API Keys page**
+   (`polymarket.com/settings?tab=relayer-api-keys`; if that tab name isn't there, look for
    **API Keys** in the Settings tab list).
-2. Create a **Relayer API key** — a **36-character UUID** (e.g. `01967c03-b8c8-7000-8f68-8b8eaec6fd3d`).
-3. Paste it into the skill's credential settings (🔑); it's stored encrypted and injected as
-   `POLYMARKET_RELAYER_API_KEY`.
+4. Create a **Relayer API key** — a **36-character UUID** (e.g. `01967c03-b8c8-7000-8f68-8b8eaec6fd3d`).
+   Not the **Builder API** key+secret+passphrase triple — the Relayer key is a single UUID.
+5. Paste it into the credential popup you raised via `request_skill_credentials` (or the skill's 🔑
+   settings); it's stored encrypted and injected as `POLYMARKET_RELAYER_API_KEY`.
 
 **How to ask — say what / why / where in one breath, e.g.:** *"要下第一单,需要你帮个一次性的忙:用这个
 agent 钱包(地址 `0x…`)登录一次 polymarket.com,在 Settings → API Keys 创建一个 **Relayer key**(36 位

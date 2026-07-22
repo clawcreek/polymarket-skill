@@ -175,8 +175,8 @@
   <div class="steps">
     <div class="step"><div class="no">①</div><h4>安装技能</h4>
       <p>技能市场找到 <b>Polymarket-skill</b> → 安装到你的 Agent。装完<b>立刻能查行情</b>，不用任何密钥。</p></div>
-    <div class="step"><div class="no">②</div><h4>想交易？填密钥</h4>
-      <p>Brain 面板 → Skills → 本技能的「🔑 填写密钥」。只需两样：<b>钱包私钥</b>，以及下单时的 <b>Relayer key</b>。</p></div>
+    <div class="step"><div class="no">②</div><h4>想交易？只差一把 Relayer key</h4>
+      <p><b>钱包和私钥都不用你管</b>——平台给 Agent 自动创建钱包、运行时自动注入私钥。首次<b>真实下单</b>前，Agent 会弹窗向你要一次 <b>Relayer key</b>（按弹窗里的分步指引拿，只做一次）。</p></div>
     <div class="step"><div class="no">③</div><h4>直接说人话</h4>
       <p>不用记命令。像聊天一样提要求，Agent 自己跑命令、出看板。</p></div>
   </div>
@@ -204,21 +204,22 @@
 
   <div class="tblwrap">
   <table>
-    <tr><th>你想做的事</th><th>钱包私钥</th><th>Relayer key</th><th>怎么说</th></tr>
-    <tr><td><b>查行情 / 赔率 / 订单簿</b></td><td class="no">不用</td><td class="no">不用</td><td class="small">「世界杯夺冠赔率多少？」</td></tr>
-    <tr><td><b>机会扫描 + 看板</b>（六策略）</td><td class="no">不用</td><td class="no">不用</td><td class="small">「扫一遍市场找机会」</td></tr>
-    <tr><td>查<b>任意地址</b>的持仓</td><td class="no">不用</td><td class="no">不用</td><td class="small">「看看这个地址持仓」</td></tr>
-    <tr><td>查<b>我的</b>余额 / 持仓 / 挂单</td><td class="req">要</td><td class="no">不用</td><td class="small">「我的账户还有多少钱？」</td></tr>
-    <tr><td><b>预览</b>下单（不提交）</td><td class="req">要</td><td class="no">不用</td><td class="small">「买 5 刀 Yes，先给我看预览」</td></tr>
-    <tr><td><b>真实下单</b>（提交）</td><td class="req">要</td><td class="req">要</td><td class="small">「限价 0.35 买入，提交」</td></tr>
-    <tr><td><b>撤单</b></td><td class="req">要</td><td class="no">不用</td><td class="small">「把我那笔挂单撤了」</td></tr>
-    <tr><td><b>领取赢的钱</b></td><td class="req">要</td><td class="req">要</td><td class="small">「有什么可以领的？帮我领」</td></tr>
+    <tr><th>你想做的事</th><th>需要你做什么</th><th>怎么说</th></tr>
+    <tr><td><b>查行情 / 赔率 / 订单簿</b></td><td class="no">什么都不用</td><td class="small">「世界杯夺冠赔率多少？」</td></tr>
+    <tr><td><b>机会扫描 + 看板</b>（六策略）</td><td class="no">什么都不用</td><td class="small">「扫一遍市场找机会」</td></tr>
+    <tr><td>查<b>任意地址</b>的持仓</td><td class="no">什么都不用</td><td class="small">「看看这个地址持仓」</td></tr>
+    <tr><td>查<b>我的</b>余额 / 持仓 / 挂单</td><td class="no">什么都不用（私钥平台自动注入）</td><td class="small">「我的账户还有多少钱？」</td></tr>
+    <tr><td><b>预览</b>下单（不提交）</td><td class="no">什么都不用</td><td class="small">「买 5 刀 Yes，先给我看预览」</td></tr>
+    <tr><td><b>真实下单</b>（首次）</td><td class="req">一次性：Relayer key + 充值</td><td class="small">「限价 0.35 买入，提交」</td></tr>
+    <tr><td><b>真实下单</b>（之后）</td><td class="no">什么都不用</td><td class="small">「再买 5 刀 Yes」</td></tr>
+    <tr><td><b>撤单</b></td><td class="no">什么都不用</td><td class="small">「把我那笔挂单撤了」</td></tr>
+    <tr><td><b>领取赢的钱</b></td><td class="req">要 Relayer key（同上面那把）</td><td class="small">「有什么可以领的？帮我领」</td></tr>
   </table>
   </div>
 
-  <div class="co"><b>✅ 存款钱包地址不用你填</b>
-    技能会<b>直接向 Polymarket 官方查出</b>你真正的存款钱包，绝不用本地推算的地址（推算的经常是错的账户，会让余额显示成 0）。
-    唯一前提：这个钱包<b>在 polymarket.com 登录过一次</b>。</div>
+  <div class="co"><b>✅ 私钥、钱包、存款地址全都不用你填</b>
+    Agent 的钱包由平台自动创建，签名私钥在每次运行时自动注入沙盒（不进聊天、不发给模型）；存款钱包地址技能<b>直接向 Polymarket 官方查出</b>，绝不用本地推算。
+    你唯一要亲手做的：首次真实交易前，按弹窗指引拿一次 <b>Relayer key</b> + 给 Agent 钱包充点 USDC。</div>
 
   <h3>📊 看板永远是同一张卡</h3>
   <p class="small">每次查询 / 扫描 / 交易后，Agent 会<b>原地刷新</b>同一张 <code>polymarket-dashboard</code> 卡片（中/EN 双语，默认展示 24h 成交 Top 50，赔率≈0 的死市场已剔除），不会越攒越多。想要最新数据？说一句「刷新仪表盘」。</p>
@@ -229,74 +230,39 @@
 
 <!-- ══════ 拿密钥 ══════ -->
 <section class="panel" data-panel="keys" hidden>
-  <h2>拿密钥 · 一步一步</h2>
-  <p class="small dim">三样<b>全都不是必填</b> —— 不填也能用一大半功能。按你想做的事，只填需要的那个。</p>
+  <h2>拿 Relayer key · 一步一步</h2>
+  <p class="small dim"><b>私钥不用你填</b>（平台自动注入）。你唯一可能要亲手拿的是首次真实交易前的 <b>Relayer key</b> —— 下面五步照做即可，全程约 5 分钟。</p>
 
   <h3>先看这张表：哪一步要上 polymarket.com</h3>
   <div class="tblwrap">
   <table>
-    <tr><th>你要做的事</th><th>需要哪个密钥</th><th>要上 polymarket.com 吗</th></tr>
-    <tr><td>查行情 / 赔率 / 扫描 / 看板</td><td class="no">都不用</td><td class="yes">不用</td></tr>
-    <tr><td>导出钱包私钥</td><td>—</td><td class="yes">不用（在 MetaMask 里）</td></tr>
-    <tr><td>看我的余额 / 持仓</td><td><b>钱包私钥</b></td><td class="yes">不用</td></tr>
-    <tr><td>技能查你的存款地址</td><td>—</td><td class="yes">不用（技能自动查）<sup>*</sup></td></tr>
-    <tr><td><b>真实下单 / 领奖</b></td><td><b>私钥 + Relayer key</b></td><td class="req">要（拿 Relayer key）</td></tr>
-    <tr><td><b>撤单</b></td><td><b>钱包私钥</b></td><td class="yes">不用</td></tr>
-    <tr><td><b>充值 USDC</b></td><td>—</td><td class="req">要</td></tr>
+    <tr><th>你要做的事</th><th>需要你做什么</th><th>要上 polymarket.com 吗</th></tr>
+    <tr><td>查行情 / 赔率 / 扫描 / 看板</td><td class="no">什么都不用</td><td class="yes">不用</td></tr>
+    <tr><td>看我的余额 / 持仓 / 撤单</td><td class="no">什么都不用（私钥平台注入）</td><td class="yes">不用</td></tr>
+    <tr><td>技能查你的存款地址</td><td class="no">什么都不用（技能自动查）<sup>*</sup></td><td class="yes">不用</td></tr>
+    <tr><td><b>首次真实下单 / 领奖</b></td><td><b>拿一次 Relayer key</b>（下面五步）</td><td class="req">要（那一次）</td></tr>
+    <tr><td><b>充值 USDC</b></td><td>给 Agent 钱包转一笔账</td><td class="yes">不用（转到 Agent 钱包即可）</td></tr>
   </table>
   </div>
-  <p class="small dim"><sup>*</sup> 前提是这个钱包<b>在官网登录过一次</b> —— 那一次需要海外网络。之后技能就能一直自动查到。</p>
+  <p class="small dim"><sup>*</sup> 前提是 Agent 的钱包<b>在官网登录过一次</b>（就是下面第三步）。之后技能就能一直自动查到。</p>
 
-  <h3>A. 钱包私钥</h3>
-  <div class="co"><b>不填会怎样？</b>
-    查行情、赔率、订单簿、机会扫描、看板 —— <b>全都照常用</b>。只有「看<b>我自己</b>的余额/持仓/订单」和「下单、撤单、领奖」才用得到它（撤单只要私钥，不要 Relayer key）。
-    <br><b>要上网吗？</b><span class="yes">不用</span> —— 私钥在你自己的钱包 App 里导出，<b>不需要访问 polymarket.com</b>。</div>
-  <div class="co danger"><b>⚠️ 先准备一个「专用」小钱包</b>
-    新建一个只放交易资金的钱包，<b>不要用存有大额资产的主钱包</b>。填进来的私钥能动这个钱包里的钱。</div>
-
-  <p class="small">以 <b>MetaMask</b> 为例 —— <b class="req">手机和电脑路径不一样，别照搬</b>：</p>
-  <div class="split">
-    <div>
-      <h4>📱 手机 App</h4>
-      <ol>
-        <li>顶部<b>账户选择器</b>，选中要用的账户</li>
-        <li>点账户旁的 <b>三个点</b></li>
-        <li>点 <b>Private keys</b>（复数）</li>
-        <li>输入 MetaMask 密码</li>
-        <li>点你要的<b>网络</b>旁边的图标复制</li>
-      </ol>
-    </div>
-    <div>
-      <h4>💻 浏览器扩展</h4>
-      <ol>
-        <li>顶部<b>账户选择器</b></li>
-        <li>账户旁 <b>三个竖点</b> → <b>Account details</b></li>
-        <li>点 <b>Private key</b>（单数），输入密码</li>
-        <li><b>按住</b> <b>Hold to reveal Private Key</b></li>
-        <li>复制，点 <b>Done</b></li>
-      </ol>
-    </div>
-  </div>
-  <div class="co warn"><b>⚠️ 手机端最容易踩的坑</b>
-    多链账户会<b>按网络各列一把私钥</b> —— 必须选 <b>EVM / 以太坊</b> 那条。选到 <b>Solana</b> 的完全用不了。</div>
-  <p class="small"><b>长什么样：</b><code>0x</code> 开头的 64 位十六进制，共 66 个字符（例：<code>0x3a7f…</code>）。粘贴到「🔑 填写密钥」→ <code>钱包私钥</code>。
-    官方步骤：<a href="https://support.metamask.io/configure/accounts/how-to-export-an-accounts-private-key/" target="_blank" rel="noopener">MetaMask — 如何导出私钥</a></p>
-  <div class="co"><b>🔐 你的私钥去哪了？</b>
-    加密落库，只在运行时注入一次性隔离沙盒；<b>不进聊天记录、不发给模型</b>，跑完随沙盒销毁。
-    Agent 在对话里管你要私钥？那是违规 —— 别给。</div>
-
-  <h3>B. Relayer API Key（真实下单 / 领奖才要）</h3>
-  <div class="co"><b>不填会怎样？</b>
-    查行情、查你自己的余额和持仓、以及<b>下单预览</b>都正常；但一旦要<b>真正提交订单</b>或<b>领奖</b>，会被交易所拒绝（报错 <code>maker address not allowed</code>）。
-    <br><b>要上网吗？</b><span class="req">要</span> —— 这一步<b>必须打开 polymarket.com</b>（该网站只在部分海外地区可访问）。</div>
+  <h3>Relayer key 五步拿到（首次真实下单 / 领奖才要）</h3>
+  <div class="co"><b>为什么需要它？</b>
+    首次交易前，Agent 的存款钱包要在链上<b>部署 + 授权</b>一次（链上规定只有 Polymarket 官方 relayer 能做），Relayer key 就是这一步的授权凭证。做完一次后日常下单撤单都不再需要。
+    <br><b>关键：必须用 Agent 自己的钱包登录</b>官网生成 —— 用你自己的钱包或 Google/邮箱登录生成的 key <b>无效</b>（注册到了别的账户上）。</div>
   <ol class="guide">
-    <li>打开 <a href="https://polymarket.com/settings?tab=relayer-api-keys" target="_blank" rel="noopener">polymarket.com/settings（API Keys）</a>，
-        用<b>拥有上面那个钱包的账户</b>登录 —— 可用 <kbd>Continue with Google</kbd>、<b>邮箱 + 6 位验证码</b>，或直接<b>连接 MetaMask</b>。</li>
-    <li>在 <kbd>Settings</kbd> 的 <kbd>API Keys</kbd> 页，创建一个 <b>Relayer API key</b>。<br><span class="small">找不到这一页？直链有时是 <code>?tab=api-keys</code>；两个都打不开就在 Settings 的页签列表里找 <b>API Keys</b>。</span></li>
-    <li><b>长什么样：</b>一串 <b>36 位 UUID</b>，形如 <code>01967c03-b8c8-7000-8f68-8b8eaec6fd3d</code>。复制后粘贴进「🔑 填写密钥」→ <code>Relayer API key</code>。</li>
+    <li><b>导出 Agent 钱包私钥</b>：ClawCreek → 该 Agent 的「<b>大脑</b>」→「<b>概况</b>」→ 找到「<b>Agent Wallet (on-chain)</b>」卡片 → 点「<b>🔑 导出私钥</b>」→ 确认后复制那串 <code>0x</code> 开头的私钥。<span class="small">（同一张卡片上就有钱包地址，记下来后面核对用。这是平台唯一的导出入口；Agent 在聊天里不会、也不该报私钥。）</span></li>
+    <li><b>导入 MetaMask</b>：Chrome 装 <a href="https://metamask.io" target="_blank" rel="noopener">MetaMask</a> → 顶部账户选择器 → <b>Import account（导入账户）</b> → 粘贴私钥导入。<b class="req">核对：导入后的地址必须和 Agent Wallet 卡片上的地址一模一样。</b></li>
+    <li><b>用它登录官网</b>：<b>海外网络</b>打开 <a href="https://polymarket.com" target="_blank" rel="noopener">polymarket.com</a> → 右上角 <kbd>Sign in</kbd> → 选 <b>MetaMask</b> → 切到刚导入的账户 → 签名（免费）。<b class="req">别用 Google / 邮箱登录。</b>首次登录会自动创建该钱包的账户档案。</li>
+    <li><b>创建 Relayer key</b>：右上角头像 → <kbd>Settings</kbd> → <kbd>API Keys</kbd>（直链 <code>polymarket.com/settings?tab=relayer-api-keys</code>）→ 在 <b>Relayer</b> 区点 Create → 复制那串 <b>36 位 UUID</b>（形如 <code>01967c03-b8c8-7000-8f68-8b8eaec6fd3d</code>）。</li>
+    <li><b>填回 ClawCreek</b>：回到对话，把 UUID 粘进 Agent 弹出的凭证窗（或 技能设置 → 🔑）保存。Agent 会自动接着完成开户激活和你刚才让它做的事。</li>
   </ol>
-  <div class="co warn"><b>⚠️ 别拿错</b>
-    别和 <b>Builder API</b> 的 key + secret + passphrase <b>三件套</b>搞混，那是另一个东西。Relayer key 就是<b>一串 UUID</b>。</div>
+  <div class="co warn"><b>⚠️ 两个最容易踩的坑</b>
+    ① 别和 <b>Builder API</b> 的 key + secret + passphrase <b>三件套</b>搞混 —— Relayer key 就是<b>一串 UUID</b>；
+    ② 第三步一定要用<b>刚导入的 Agent 钱包</b>签名登录，登错账户 key 就白拿了。</div>
+  <div class="co"><b>🔐 用完之后</b>
+    可以在 MetaMask 里移除那个导入的账户；私钥不要发给任何人 —— 拿到私钥就能转走钱包里的全部资产。
+    Relayer key 填入后加密保管、只在运行时注入隔离沙盒，不进聊天记录、不发给模型。</div>
 
   <h3>C. 存款钱包地址 —— <span class="yes">通常不用填</span></h3>
   <div class="co"><b>不填会怎样？</b>
