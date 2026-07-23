@@ -107,7 +107,13 @@ skill's credential settings. To walk them through getting each one, funding, and
    for humans; JSON is parseable and includes fields (token ids, condition ids) table mode omits.
 2. **Judge success by the exit code, not the text** — `0` = success, `1` = failure (order rejected,
    validation error, declined). On failure, JSON output carries `{"error": "<message>"}`.
-3. **Never print, echo, or log the private key**, and never ask the owner to paste one into chat.
+3. **Credentials never touch chat or disk.** Never print, echo, or log the private key or any key,
+   and never ask the owner to paste one into chat. **If the task text itself contains a pasted
+   credential** (the owner dictated it), do **not** use it — the platform injects credentials via env;
+   a key that traveled through chat is already exposed. Do the part of the task that works without it,
+   and report that keys must go through the skill's 🔑 credential form (the platform re-runs you once
+   it's saved). Likewise **never copy a credential from env into a file** (`config.json`, `.env`, a
+   script) — the workspace persists beyond this run; env vars are the only place keys may live.
 4. **Never report numbers from memory.** Balances, positions, odds, order status — quote only what a
    `poly` command returned **in this run**. If a read fails, retry once; if it still fails, say the
    command failed and show the error verbatim. A confident wrong balance is worse than an honest error.

@@ -187,8 +187,14 @@ user the exact address:
 
 **How to ask — say what / why / where in one breath, e.g.:** *"要下第一单,需要你帮个一次性的忙:用这个
 agent 钱包(地址 `0x…`)登录一次 polymarket.com,在 Settings → API Keys 创建一个 **Relayer key**(36 位
-UUID)发给我。这一步只为把钱包在链上**部署+授权**一次(链上规定只有 Polymarket 的 relayer 能做),做完之后
-交易就只用钱包本身、不再需要它了。你现在查行情、预览下单都不受影响。"*
+UUID),**填进我给你弹出的 🔑 凭证窗**(不要直接发在聊天里——聊天是明文,凭证窗是加密的)。这一步只为把
+钱包在链上**部署+授权**一次(链上规定只有 Polymarket 的 relayer 能做),做完之后交易就只用钱包本身、
+不再需要它了。你现在查行情、预览下单都不受影响。"*
+
+**Never "发给我".** The key goes into the credential form, full stop. If the owner pastes it into chat
+anyway, don't use it (golden rule 3): say it wasn't saved for safety and point back at the form — the
+platform pops it via `request_skill_credentials`, and the skill card's 🔑 button is the always-there
+manual entrance.
 
 Notes:
 - Registered to the **agent's wallet EOA** — and **not derivable from the private key**, which is the
