@@ -50,12 +50,30 @@ then retry. Don't try to work around it, and don't pin a guessed address.
 If Polymarket *does* have a profile but the resolved address looks wrong to the owner, they can pin the
 address from polymarket.com/settings as `wallet_address` — that always wins.
 
+## The collateral is pUSD (since Polymarket's 2026-04-28 exchange upgrade)
+
+The trading balance the CLOB reports **is the `api_wallet`'s on-chain balance of pUSD** (Polymarket
+USD, `0xC011a7E1…2DFB` on Polygon, USDC-backed 1:1). Two practical consequences:
+
+- **MetaMask shows "pUSD", not USDC** — the owner seeing "2.5 pUSD" on the agent's wallet is normal,
+  not a weird token scam.
+- **Bridges MINT pUSD to whatever address they're told to credit.** Given the agent-wallet address,
+  the bridge mints pUSD **onto the agent's wallet** — real money that `clob balance` honestly reports
+  as `0` because it never entered the account. `deposit scan` surfaces it as a `PUSD` holding, and
+  `deposit send --chain polygon --token PUSD` moves it into the account as a **direct transfer**
+  (pUSD is already the final collateral — no bridge, no minimum; it does need a little POL gas,
+  `scan` prints `gas_needed`).
+
 ## Diagnosing a `0` balance
 
-The address is trustworthy now, so `0` most often means genuinely unfunded. Still, work the order:
+The address is trustworthy now, so `0` most often means the money hasn't entered the *account*. Work
+the order:
 
-1. Check the Deposit screen for a **pending** transfer — a deposit **below the minimum doesn't bounce
+1. **`poly -o json deposit scan` first** — is there a `PUSD` (or `USDC`) holding sitting on the
+   agent's wallet? Then the deposit hop simply hasn't run: run it (see above; ask for POL gas if
+   `sendable: false`).
+2. Check the Deposit screen for a **pending** transfer — a deposit **below the minimum doesn't bounce
    back**; it sits pending until later deposits push the total over the threshold.
-2. Confirm the user sent to the **agent's wallet** (`poly wallet address`), on the agreed chain, **with**
-   the gas token — and that the agent's `deposit send` hop actually ran (`deposit scan` → `sendable`).
-3. Only then: "not funded yet".
+3. Confirm the user sent to the **agent's wallet** (`poly wallet address`), on the agreed chain, **with**
+   the gas token — and that the agent's `deposit send` hop actually ran.
+4. Only then: "not funded yet".

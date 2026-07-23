@@ -130,7 +130,24 @@ deploy / approve / redeem all stay gasless via the Relayer key.
   If they forget, just ask for a little of the native token; don't improvise.
 - **Bridge minimums apply** (Polygon ~$2, etc.; live list `bridge.polymarket.com/supported-assets`).
   Below the minimum a deposit sits pending instead of crediting.
-- All funds end up as **pUSD on Polygon** — the trading collateral.
+- All funds end up as **pUSD on Polygon** — the trading collateral (since Polymarket's 2026-04-28
+  exchange upgrade; MetaMask shows it as "pUSD").
+
+**5c — when the money "disappeared": it's usually pUSD sitting on the agent's wallet.** If the user
+bridged on their own (or a `deposit send` ever ran against the wrong wallet), the bridge **mints pUSD
+directly to the agent's wallet address** — MetaMask shows e.g. "2.5 pUSD", while `clob balance` is
+honestly `0` because the money never entered the trading account. This is **one hop from fixed, not
+lost**:
+
+1. `poly -o json deposit scan` → shows the `PUSD` holding on `polygon`, with `gas_needed` if the
+   wallet has no POL.
+2. No POL → ask the user for a little gas (~0.05 POL to the agent's wallet address), quoting
+   `gas_needed`.
+3. `poly -o json deposit send --chain polygon --token PUSD --amount <amt> --yes` — pUSD is already
+   the final collateral, so this is a **direct transfer into the trading account** (no bridge, no
+   minimum). Then `clob balance` shows it.
+
+Never tell the user the money is gone, and never ask them to send more, before running `deposit scan`.
 
 ## 6. One-time Relayer API key → the *why*, and how to ask for it
 
@@ -238,7 +255,8 @@ markets. One clear sentence about what's missing, then wait.
 |---|---|---|
 | `No private key configured` | the agent's wallet key isn't injected yet | say the wallet isn't wired up yet and stop — this is a setup/injection issue, **not** something the user fetches |
 | `no deposit wallet address … no profile for this signer` | never logged in to Polymarket with this wallet | step 4 — log in once, then retry. Not a bug, don't work around it |
-| Balance is `0` after they sent funds | the deposit hop hasn't run, or a sub-minimum transfer is pending | re-run `deposit scan` (is the USDC on the agent's wallet, `sendable`?), then `deposit send`. Don't say "send more" until you've checked |
+| Balance is `0` after they sent funds | the deposit hop hasn't run, a sub-minimum transfer is pending, **or the money sits as pUSD on the agent's wallet** (bridges mint pUSD to whatever address they were given) | re-run `deposit scan` (any `USDC`/`PUSD` holding on the agent's wallet? `sendable`?), then `deposit send` — pUSD needs a little POL gas first (step 5c). Don't say "send more" until you've checked |
+| MetaMask shows pUSD on the agent wallet but the agent "finds no money" | pre-fix CLIs were pUSD-blind; the funds are real, one hop from the account | step 5c: `deposit scan` → (maybe a little POL) → `deposit send --chain polygon --token PUSD` |
 | They won but saw no money | winnings aren't auto-paid | step 9 — `data positions` → `redeemable: true` → `poly redeem` |
 | `invalid authorization` (CLOB balance / creds) | **deposit wallet not deployed** — not a bad key, not a login problem, not a proxy problem | run activation (step 7); with no Relayer key yet, step 6 first |
 | `Gasless transactions require a Builder API Key or Relayer API Key` | no Relayer key configured yet (it authorizes activation) | step 6 to get it, then step 7 |

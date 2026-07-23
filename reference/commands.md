@@ -9,16 +9,17 @@ Conventions:
 - `--private-key TEXT` overrides the signer key for one run. Resolution order otherwise:
   `--private-key` → `POLYMARKET_PRIVATE_KEY` env → `~/.config/polymarket/config.json`.
 - Exit code: `0` success, `1` failure. On failure with `-o json`, output is `{"error": "<message>"}`.
-- **Two addresses:** *signer EOA* (signs orders, normally empty) vs *deposit wallet* (SDK-derived proxy
-  that holds USDC + positions; what polymarket.com shows). Funds/approvals live on the deposit wallet.
-- **⚠️ The CLI's deposit wallet (`api_wallet`) can be the WRONG address — never use it as a deposit
-  target.** One private key deterministically derives several distinct addresses (EOA + POLY_PROXY +
-  GNOSIS_SAFE + *two* type-3 deposit-wallet variants). The SDK's default guess is not guaranteed to be the
-  wallet your account actually deployed/funded — we observed an account where `wallet show`'s `api_wallet`
-  had 0 USDC while the funds and the account polymarket.com/CLOB recognize lived at a *different* derived
-  address. **Deposit only via the polymarket.com "Deposit" screen; verify `api_wallet` == the website's
-  deposit address before trading; pin the correct one with `wallet_address` in `config.json` if they
-  differ.** See the *Deposit-address safety* box in [SKILL.md](../SKILL.md).
+- **Two addresses:** *signer EOA* (the agent's wallet: signs orders, and is the **funding intake** the
+  user sends to) vs *deposit wallet / `api_wallet`* (the Polymarket account: holds the pUSD collateral +
+  positions; what polymarket.com shows). Details: [wallet-safety.md](wallet-safety.md).
+- **`api_wallet` is resolved from an authoritative source only** — the pinned `wallet_address` or
+  Polymarket's own `profiles` lookup; the SDK's derived guess is **refused outright**, and commands fail
+  loudly (`No deposit wallet address`) for a signer that has never signed in at polymarket.com. So the
+  printed `api_wallet` is trustworthy — but it is the *account*, not a deposit target: the user funds
+  the **agent's wallet**, and the agent runs the deposit hop.
+- **Collateral is pUSD** (Polymarket's 2026-04 exchange upgrade): `clob balance` = the `api_wallet`'s
+  on-chain pUSD balance. Bridged deposits can mint pUSD onto the *agent's wallet* — surface with
+  `deposit scan`, move with `deposit send --chain polygon --token PUSD`.
 
 ---
 
@@ -33,8 +34,8 @@ Backed by `~/.config/polymarket/config.json` (`chmod 600`). Keys are never print
 | `setup` | `--private-key TEXT` (optional; else hidden prompt) | First-time key config. |
 | `wallet create` | `--force` (overwrite existing) | Generate a brand-new random wallet. **Never used on Polymarket → must be activated before trading.** |
 | `wallet import <PRIVATE_KEY>` | `<PRIVATE_KEY>` required arg | Import an existing key. |
-| `wallet show` | — | **READ.** Signer EOA + `api_wallet` (deposit wallet) + config path. Output carries a `note` warning that `api_wallet` is a derived guess. ⚠️ Verify `api_wallet` matches polymarket.com/settings (see header note). |
-| `wallet address` | — | **READ.** `api_wallet` (deposit wallet) address + the same `note` warning. **Not** a deposit target; may differ from your real funded account. |
+| `wallet show` | — | **READ.** Signer EOA + `api_wallet` + `key_source` (`flag`/`env`/`config.json`) + `wallet_source` (`config.json`/`polymarket_profile`). Honors the full key-resolution order, so it works with the platform-injected env key. |
+| `wallet address` | — | **READ.** `api_wallet` (the account) address. **Not** a deposit target — the user funds the *agent's wallet*; the agent deposits. |
 | `wallet reset` | `--force` (required to delete) | Delete saved config. |
 
 ---
@@ -143,25 +144,39 @@ Or, with `--dry-run` — the signed order (no submission; amounts are integer ba
 | `data positions [ADDRESS]` | `--limit INT` (default 20) | Positions; ADDRESS defaults to your deposit wallet. |
 | `data value [ADDRESS]` | — | Portfolio value; defaults to your deposit wallet. |
 
-**Balance JSON** (the `note` warns that a 0/unexpected balance may mean the CLI is on the wrong derived wallet):
+**Balance JSON** (the `note` explains the pUSD model and the deposit-scan triage for a surprising 0):
 ```json
 {"asset_type": "COLLATERAL", "balance": "1234.567", "raw": "1234567000",
- "note": "balance is for api_wallet (a derived address the SDK may pick wrong); ... verify `poly wallet show` api_wallet against polymarket.com settings."}
+ "note": "balance is for api_wallet, your Polymarket account … Collateral is pUSD … if it reads 0 but the account was funded, run `poly deposit scan` …"}
 ```
+
+---
+
+## Funding, activation & winnings — WRITE (moves real money; needs owner intent)
+
+| Command | Args / options | Notes |
+|---|---|---|
+| `deposit scan` | — | **READ.** Every chain's holdings on the **agent's wallet** (USDC/USDT/`PUSD` + gas native), with `sendable` and `gas_needed`. **Always run this before declaring an account unfunded.** |
+| `deposit send` | `--chain <name>` `--token <sym>` `--amount <n>` `--wallet <addr>` (optional override) `--yes` | The deposit hop. USDC & co go onto Polymarket's bridge (credits the account as pUSD). **`--token PUSD` on polygon transfers straight into the account** (pUSD is the final collateral — no bridge, no minimum). Refuses cleanly on missing gas / short balance / sub-minimum; **fails loudly if the account wallet can't be resolved** (never bridges to a guessed address). |
+| `deposit gasless` | `--chain <name>` `--token <sym>` `--amount <n>` | Sponsored (EIP-7702) transfer for a wallet holding a stable but **no gas**. |
+| `deposit status <deposit-address>` | — | **READ.** Bridge leg status: `DEPOSIT_DETECTED → … → COMPLETED`. |
+| `deposit deploy` | — | One-time **account activation**: signature-free `WALLET-CREATE` via Polymarket's relayer (needs `POLYMARKET_RELAYER_API_KEY`). Idempotent (`already_deployed: true`). |
+| `approve` | — | One-time gasless allowances (USDC/CTF) via the Relayer key. Without it the first live order fails `InsufficientAllowanceError`. |
+| `redeem` | `--condition-id TEXT` \| `--slug TEXT` (one of) | Collect winnings from a resolved market (gasless; needs the Relayer key). Find candidates: `data positions` → `redeemable: true`. |
+| `report` | — | **READ.** The precomputed hourly scan (`$POLYMARKET_REPORT_URL`): universe + ranked opportunities in one call. |
 
 ---
 
 ## Gotchas
 
-- **Configuring a key ≠ trade-ready.** A brand-new wallet must be activated on polymarket.com (login →
-  deposit USDC → "Enable Trading" approvals). See [recipes.md](recipes.md). Unactivated wallets pass
-  `--dry-run` but fail live with `InsufficientAllowanceError`.
+- **Configuring a key ≠ trade-ready.** A brand-new wallet must be activated: sign in once at
+  polymarket.com (creates the account), then `deposit deploy` + `approve` (agent-run, gasless via the
+  Relayer key). Unactivated wallets pass `--dry-run` but fail live with `InsufficientAllowanceError`.
 - **Signer EOA vs deposit wallet** — `wallet address`, `data positions/value`, and balances use the
-  **deposit wallet** (holds funds). The EOA only signs and is normally empty.
-- **⚠️ `api_wallet` may be the wrong deposit wallet** — one key derives several addresses and the SDK's
-  default pick isn't guaranteed to be your funded account. **Never deposit to a CLI-printed address**
-  (use polymarket.com's Deposit screen); verify `wallet show`'s `api_wallet` == polymarket.com/settings;
-  if it differs, set `wallet_address` in `~/.config/polymarket/config.json` to pin the correct one (there
-  is no `--wallet` flag). A live order whose signing wallet ≠ your funded account is rejected — stop, don't retry.
+  **deposit wallet** (holds the pUSD). The EOA signs — and temporarily holds funds the user sent,
+  until the `deposit send` hop moves them in.
+- **A 0 balance is a triage, not a verdict** — `deposit scan` first (funds may sit as pUSD/USDC on the
+  agent's wallet), pending sub-minimum bridge deposit second, genuinely unfunded last.
+  See [wallet-safety.md](wallet-safety.md).
 - **`--dry-run` is a signing check, not a readiness check.** It always succeeds if the order is valid.
 - **Market-order side semantics** — BUY spends `--usd`; SELL delivers `--size`. Mixing is rejected.
