@@ -82,18 +82,21 @@ for them (market BUY spends `--usd`, market SELL delivers `--size`). If the prev
 **not** match, abort that order and move it to escalations. Re-check best price in the
 preview; if the market moved beyond the proposed price, abort (stale-snapshot guard).
 
-## 6. Report (short text summary — not the final answer)
-Lead with a brief ranked table, then **always continue to Step 7** and emit the dashboard as the
-primary deliverable. Do **not** stop here — a text table alone is an incomplete scan.
+## 6. Report (the text findings ARE the deliverable)
+Lead with a brief ranked table — this is what the scan hands back.
 - **Ranked table:** rank · strategy · market · action · edge · confidence · liquidity · gate decision.
 - **Executed:** each auto order's `order_id` + status from `{"result":"ACCEPTED order_id=… status=…"}`.
 - **Escalations:** proposed orders awaiting the user's go, each with thesis + dry-run preview.
 - **Watch (skipped):** gated-out candidates with their reason — surfaced as low-confidence items, not traded.
 
-## 7. Emit dashboard artifact (mandatory — this is the deliverable)
-**Every scan ends here.** Turn the run into the visual dashboard and emit it as an **Artifact**; the
-Step 6 table is only a companion summary, never a substitute — don't stop at the table. Attach each gate
-result to its opportunity (`"gate": {"decision": …, "order_id": …}`), then let the deterministic
+Then **offer the dashboard in one closing line** (SKILL.md red line 4) — e.g. 「需要的话我可以把这次
+扫描做成可视化仪表盘」. Build it only if the owner says yes, or if the original request already asked
+for a dashboard/可视化 explicitly.
+
+## 7. Build the dashboard artifact (only with the owner's go-ahead — red line 4)
+When the owner asked for it (or accepted the Step 6 offer), turn the run into the visual dashboard and
+emit it as an **Artifact**. Attach each gate result to its opportunity
+(`"gate": {"decision": …, "order_id": …}`), then let the deterministic
 mapper assemble + inject `DATA` — **don't hand-write the JSON**:
 
 1. **Curate + enrich.** The Markets tab is simply the **50 most-traded markets in the last 24h**:

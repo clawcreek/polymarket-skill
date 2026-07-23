@@ -432,15 +432,15 @@
 
         <section class="rm-block">
           <h2 class="rm-kicker" data-i18n="rm.setup.kicker">Get trading-ready</h2>
-          <p class="rm-lead" data-i18n-html="rm.setup.lead">Odds, search and dashboards need <b>no setup</b>. Trading takes five steps — once.</p>
+          <p class="rm-lead" data-i18n-html="rm.setup.lead">Odds, search and dashboards need <b>no setup</b>. Your agent already has its own wallet — trading takes four steps, once.</p>
           <ol class="rm-time">
-            <li><span class="rm-dot">1</span><div class="rm-tc"><h3 data-i18n="rm.setup.s1.h">Hand your agent the key</h3><p data-i18n-html="rm.setup.s1.p">Give it your wallet's private key. It configures the signer (<code>poly setup</code>) to sign orders for you — the key is never printed, echoed, or logged.</p></div></li>
-            <li><span class="rm-dot">2</span><div class="rm-tc"><h3 data-i18n="rm.setup.s2.h">Connect the same wallet on the site</h3><p data-i18n-html="rm.setup.s2.p">Log in to <a href="https://polymarket.com" target="_blank" rel="noopener noreferrer">polymarket.com</a> with that wallet — import the key into a browser wallet → Connect, or use the email/Magic login that owns it.</p></div></li>
-            <li><span class="rm-dot">3</span><div class="rm-tc"><h3 data-i18n="rm.setup.s3.h">Enable trading</h3><p data-i18n-html="rm.setup.s3.p">Complete the on-screen approvals. This deploys your deposit wallet and grants the USDC + conditional-token allowances the exchange needs — gasless on the site.</p></div></li>
-            <li><span class="rm-dot">4</span><div class="rm-tc"><h3 data-i18n="rm.setup.s4.h">Deposit USDC</h3><p data-i18n-html="rm.setup.s4.p">Fund your account through the website. The money lives on your <b>deposit wallet</b>, not the signer address.</p></div></li>
-            <li class="done"><span class="rm-dot">✓</span><div class="rm-tc"><h3 data-i18n="rm.setup.s5.h">You're ready to trade</h3><p data-i18n-html="rm.setup.s5.p">Confirm with the agent: <code>wallet show</code> (deposit wallet matches your site settings) and <code>clob balance</code> (USDC funded).</p></div></li>
+            <li><span class="rm-dot">1</span><div class="rm-tc"><h3 data-i18n="rm.setup.s1.h">Your agent's wallet is built in</h3><p data-i18n-html="rm.setup.s1.p">The platform injects the agent's signer key for it — you never hand over a private key, and market data works with zero setup. The steps below only unlock trading.</p></div></li>
+            <li><span class="rm-dot">2</span><div class="rm-tc"><h3 data-i18n="rm.setup.s2.h">Create the account &amp; mint the Relayer key</h3><p data-i18n-html="rm.setup.s2.p">Export the agent's key (Brain → Overview → Agent Wallet → Export private key), import it into MetaMask, and sign in to <a href="https://polymarket.com" target="_blank" rel="noopener noreferrer">polymarket.com</a> <b>as that wallet</b> — the sign-in creates the Polymarket account. Then Settings → API Keys → create a <b>Relayer</b> key and paste it into the skill's 🔑 credential form.</p></div></li>
+            <li><span class="rm-dot">3</span><div class="rm-tc"><h3 data-i18n="rm.setup.s3.h">Fund the agent's wallet</h3><p data-i18n-html="rm.setup.s3.p">Send USDC (plus a little POL for gas) to the <b>agent's wallet address</b>. The agent moves it into the trading account itself (<code>poly deposit send</code>) — never send funds straight to the trading account address.</p></div></li>
+            <li><span class="rm-dot">4</span><div class="rm-tc"><h3 data-i18n="rm.setup.s4.h">The agent activates the account</h3><p data-i18n-html="rm.setup.s4.p">One-time and run by the agent: <code>deposit deploy</code> + <code>approve</code> deploy the deposit wallet and grant the USDC / conditional-token allowances — gasless through the Relayer key.</p></div></li>
+            <li class="done"><span class="rm-dot">✓</span><div class="rm-tc"><h3 data-i18n="rm.setup.s5.h">You're ready to trade</h3><p data-i18n-html="rm.setup.s5.p">Confirm with the agent: <code>wallet show</code> (account resolved) and <code>clob balance</code> (USDC in the account).</p></div></li>
           </ol>
-          <p class="rm-flag" data-i18n-html="rm.setup.flag"><b>One gotcha:</b> a brand-new wallet can sign and pass a dry-run, but live orders fail with <code>InsufficientAllowanceError</code> until steps 2–3 are done on the site. A clean dry-run isn't proof you're ready.</p>
+          <p class="rm-flag" data-i18n-html="rm.setup.flag"><b>One gotcha:</b> until step 2's sign-in, Polymarket has no account for the agent's wallet — balance and position reads fail with <code>No deposit wallet address</code>. That's the expected fresh state, not a broken setup: do step 2 first.</p>
         </section>
 
         <section class="rm-block">
@@ -701,24 +701,24 @@ const DATA = {
     en: {
       "header.sub":"Odds Terminal","header.regen":"↻ regenerate",
       "header.regenTitle":"Ask the agent to regenerate with fresh data","nav.aria":"Dashboard sections",
-      "chrome.snapshot":"snapshot","chrome.noWallet":"no wallet","chrome.regenAsk":"↻ ask the agent to regenerate",
+      "chrome.snapshot":"snapshot","chrome.noWallet":"no account yet","chrome.regenAsk":"↻ ask the agent to regenerate",
       "tab.readme":"Readme","tab.markets":"Markets","tab.recs":"Recommendations","tab.account":"Account",
       "rm.eyebrow":"<span class='rm-live'></span> live · agent terminal",
       "rm.h1":"Read the odds.<br>Run the <span class='a'>scan</span>.<br>Place the <span class='y'>bet</span>.",
       "rm.sub":"An agent-run Polymarket terminal. Search live odds, run a six-strategy opportunity scan, and trade — all from chat. <b>Trade with real USDC.</b>",
       "rm.setup.kicker":"Get trading-ready",
-      "rm.setup.lead":"Odds, search and dashboards need <b>no setup</b>. Trading takes five steps — once.",
-      "rm.setup.s1.h":"Hand your agent the key",
-      "rm.setup.s1.p":"Give it your wallet's private key. It configures the signer (<code>poly setup</code>) to sign orders for you — the key is never printed, echoed, or logged.",
-      "rm.setup.s2.h":"Connect the same wallet on the site",
-      "rm.setup.s2.p":"Log in to <a href='https://polymarket.com' target='_blank' rel='noopener noreferrer'>polymarket.com</a> with that wallet — import the key into a browser wallet → Connect, or use the email/Magic login that owns it.",
-      "rm.setup.s3.h":"Enable trading",
-      "rm.setup.s3.p":"Complete the on-screen approvals. This deploys your deposit wallet and grants the USDC + conditional-token allowances the exchange needs — gasless on the site.",
-      "rm.setup.s4.h":"Deposit USDC",
-      "rm.setup.s4.p":"Fund your account through the website. The money lives on your <b>deposit wallet</b>, not the signer address.",
+      "rm.setup.lead":"Odds, search and dashboards need <b>no setup</b>. Your agent already has its own wallet — trading takes four steps, once.",
+      "rm.setup.s1.h":"Your agent's wallet is built in",
+      "rm.setup.s1.p":"The platform injects the agent's signer key for it — you never hand over a private key, and market data works with zero setup. The steps below only unlock trading.",
+      "rm.setup.s2.h":"Create the account & mint the Relayer key",
+      "rm.setup.s2.p":"Export the agent's key (Brain → Overview → Agent Wallet → Export private key), import it into MetaMask, and sign in to <a href='https://polymarket.com' target='_blank' rel='noopener noreferrer'>polymarket.com</a> <b>as that wallet</b> — the sign-in creates the Polymarket account. Then Settings → API Keys → create a <b>Relayer</b> key and paste it into the skill's 🔑 credential form.",
+      "rm.setup.s3.h":"Fund the agent's wallet",
+      "rm.setup.s3.p":"Send USDC (plus a little POL for gas) to the <b>agent's wallet address</b>. The agent moves it into the trading account itself (<code>poly deposit send</code>) — never send funds straight to the trading account address.",
+      "rm.setup.s4.h":"The agent activates the account",
+      "rm.setup.s4.p":"One-time and run by the agent: <code>deposit deploy</code> + <code>approve</code> deploy the deposit wallet and grant the USDC / conditional-token allowances — gasless through the Relayer key.",
       "rm.setup.s5.h":"You're ready to trade",
-      "rm.setup.s5.p":"Confirm with the agent: <code>wallet show</code> (deposit wallet matches your site settings) and <code>clob balance</code> (USDC funded).",
-      "rm.setup.flag":"<b>One gotcha:</b> a brand-new wallet can sign and pass a dry-run, but live orders fail with <code>InsufficientAllowanceError</code> until steps 2–3 are done on the site. A clean dry-run isn't proof you're ready.",
+      "rm.setup.s5.p":"Confirm with the agent: <code>wallet show</code> (account resolved) and <code>clob balance</code> (USDC in the account).",
+      "rm.setup.flag":"<b>One gotcha:</b> until step 2's sign-in, Polymarket has no account for the agent's wallet — balance and position reads fail with <code>No deposit wallet address</code>. That's the expected fresh state, not a broken setup: do step 2 first.",
       "rm.scan.kicker":"How the scan works",
       "rm.scan.lead":"Ask to <b>“scan for opportunities”</b> and a multi-agent pipeline runs end to end. Only the deterministic risk gate ever spends money.",
       "rm.scan.scout.st":"scout",
@@ -760,35 +760,35 @@ const DATA = {
       "col.market":"Market","col.out":"Out","col.size":"Size","col.avg":"Avg","col.cur":"Cur","col.value":"Value","col.pnl":"PnL",
       "col.order":"Order","col.side":"Side","col.price":"Price","col.filled":"Filled","col.status":"Status","col.time":"Time",
       "acct.empty.positions":"No open positions.","acct.empty.orders":"No open orders.","acct.empty.trades":"No trades yet.",
-      "acct.setup.title":"No wallet connected",
-      "acct.setup.lead":"Your <b>balance, positions, open orders &amp; trade history</b> appear here once a funded, trading-enabled wallet is configured. Markets and Recommendations work without one — to light this tab up, set a wallet up once:",
-      "acct.setup.s1":"<b>Give the agent your wallet's private key.</b> It configures the signer (<code>poly setup</code>) so it can sign on your behalf — the key is never printed, echoed, or logged.",
-      "acct.setup.s2":"<b>Log in to <a href='https://polymarket.com' target='_blank' rel='noopener noreferrer'>polymarket.com</a> with the same wallet</b> and complete the on-screen <b>“Enable Trading”</b> approvals.",
-      "acct.setup.s3":"<b>Deposit USDC</b> on the website — funds live on your <b>deposit wallet</b>, not the signer address.",
-      "acct.setup.s4":"<b>Verify &amp; regenerate.</b> Ask the agent to run <code>wallet show</code> + <code>clob balance</code>, then regenerate this dashboard to populate the tab.",
-      "acct.setup.note":"A brand-new wallet can sign and pass a dry-run, but live orders fail with <code>InsufficientAllowanceError</code> until steps 2–3 are done. Full walkthrough on the <button type='button' class='lnk' data-goto='readme'>Readme</button> tab."
+      "acct.setup.title":"Account not set up yet",
+      "acct.setup.lead":"Your <b>balance, positions, open orders &amp; trade history</b> appear here once the agent's Polymarket account exists and is funded. The agent's wallet is built in — you never hand over a private key. Markets and Recommendations work without an account — to light this tab up:",
+      "acct.setup.s1":"<b>Create the account &amp; mint a Relayer key.</b> Export the agent's key (Brain → Overview → Agent Wallet → Export private key), import it into MetaMask, sign in to <a href='https://polymarket.com' target='_blank' rel='noopener noreferrer'>polymarket.com</a> <b>as that wallet</b> (the sign-in creates the account), then Settings → API Keys → create a <b>Relayer</b> key and paste it into the skill's 🔑 form.",
+      "acct.setup.s2":"<b>Fund the agent's wallet</b> — send USDC (+ a little POL for gas) to the agent's wallet address; the agent deposits it into the trading account itself (<code>poly deposit send</code>). Never send funds straight to the trading account.",
+      "acct.setup.s3":"<b>Let the agent activate</b> — one-time <code>deposit deploy</code> + <code>approve</code>, gasless via the Relayer key.",
+      "acct.setup.s4":"<b>Verify &amp; regenerate.</b> Ask the agent to run <code>wallet show</code> + <code>clob balance</code>, then ask it to regenerate this dashboard to populate the tab.",
+      "acct.setup.note":"Until the polymarket.com sign-in, account reads fail with <code>No deposit wallet address</code> — the expected fresh state, not a broken setup. Full walkthrough on the <button type='button' class='lnk' data-goto='readme'>Readme</button> tab."
     },
     zh: {
       "header.sub":"赔率终端","header.regen":"↻ 重新生成",
       "header.regenTitle":"让 agent 用最新数据重新生成","nav.aria":"仪表盘分区",
-      "chrome.snapshot":"快照","chrome.noWallet":"未连接钱包","chrome.regenAsk":"↻ 让 agent 重新生成",
+      "chrome.snapshot":"快照","chrome.noWallet":"账户未开通","chrome.regenAsk":"↻ 让 agent 重新生成",
       "tab.readme":"说明","tab.markets":"市场","tab.recs":"推荐","tab.account":"账户",
       "rm.eyebrow":"<span class='rm-live'></span> 实时 · agent 终端",
       "rm.h1":"审时度势，<br>全盘<span class='a'>扫描</span>，<br>果断<span class='y'>出手</span>",
       "rm.sub":"一个由 agent 驱动的 Polymarket 终端。搜索实时赔率、运行六策略机会扫描、直接下单——全程在对话里完成。",
       "rm.setup.kicker":"开始交易前的准备",
-      "rm.setup.lead":"查看赔率、搜索和仪表盘<b>无需任何设置</b>。下单只需一次性完成五步。",
-      "rm.setup.s1.h":"把私钥交给你的 agent",
-      "rm.setup.s1.p":"把你钱包的私钥给它。它会配置签名器(<code>poly setup</code>)替你签署订单——私钥永远不会被打印、回显或记录。",
-      "rm.setup.s2.h":"在网站上连接同一个钱包",
-      "rm.setup.s2.p":"用这个钱包登录 <a href='https://polymarket.com' target='_blank' rel='noopener noreferrer'>polymarket.com</a>——把私钥导入浏览器钱包 → 连接,或使用拥有它的邮箱/Magic 登录。",
-      "rm.setup.s3.h":"开启交易",
-      "rm.setup.s3.p":"完成页面上的授权。这会部署你的存款钱包,并授予交易所需要的 USDC 与条件代币额度——在网站上免 gas。",
-      "rm.setup.s4.h":"存入 USDC",
-      "rm.setup.s4.p":"通过网站为账户充值。资金存放在你的<b>存款钱包</b>,而不是签名器地址上。",
+      "rm.setup.lead":"查看赔率、搜索和仪表盘<b>无需任何设置</b>。你的 agent 自带钱包——开通交易只需一次性完成四步。",
+      "rm.setup.s1.h":"agent 的钱包是内置的",
+      "rm.setup.s1.p":"平台会为 agent 自动注入签名私钥——你从头到尾不需要交出任何私钥,查行情零设置。下面的步骤只为解锁交易。",
+      "rm.setup.s2.h":"创建账户并生成 Relayer key",
+      "rm.setup.s2.p":"导出 agent 的私钥(大脑 → 概况 → Agent Wallet → 导出私钥),导入 MetaMask,<b>用这个钱包</b>登录 <a href='https://polymarket.com' target='_blank' rel='noopener noreferrer'>polymarket.com</a>——这次登录会创建 Polymarket 账户。然后在 Settings → API Keys 创建一个 <b>Relayer</b> key,填回技能的 🔑 凭证表单。",
+      "rm.setup.s3.h":"给 agent 的钱包充值",
+      "rm.setup.s3.p":"把 USDC(外加一点 POL 作 gas)转到 <b>agent 的钱包地址</b>。agent 会自己把钱转入交易账户(<code>poly deposit send</code>)——永远不要把钱直接打到交易账户地址。",
+      "rm.setup.s4.h":"agent 自己激活账户",
+      "rm.setup.s4.p":"一次性操作,由 agent 执行:<code>deposit deploy</code> + <code>approve</code> 部署存款钱包并授予 USDC / 条件代币额度——通过 Relayer key 免 gas 完成。",
       "rm.setup.s5.h":"你已经可以交易了",
-      "rm.setup.s5.p":"向 agent 确认:<code>wallet show</code>(存款钱包与网站设置一致)和 <code>clob balance</code>(USDC 已到账)。",
-      "rm.setup.flag":"<b>一个坑:</b>全新钱包可以签名并通过 dry-run,但在网站完成第 2–3 步之前,真实下单会以 <code>InsufficientAllowanceError</code> 失败。dry-run 通过并不代表你已就绪。",
+      "rm.setup.s5.p":"向 agent 确认:<code>wallet show</code>(账户已解析)和 <code>clob balance</code>(USDC 已入账)。",
+      "rm.setup.flag":"<b>一个坑:</b>在完成第 2 步的登录之前,Polymarket 还没有这个钱包的账户——查余额/持仓会报 <code>No deposit wallet address</code>。这是全新账户的正常状态,不是配置坏了:先做第 2 步。",
       "rm.scan.kicker":"扫描是怎么运作的",
       "rm.scan.lead":"只要说一句<b>「扫描机会」</b>,一条多 agent 流水线就会端到端跑完。只有确定性的风控闸门会动钱。",
       "rm.scan.scout.st":"侦察",
@@ -830,13 +830,13 @@ const DATA = {
       "col.market":"市场","col.out":"结果","col.size":"数量","col.avg":"均价","col.cur":"现价","col.value":"价值","col.pnl":"盈亏",
       "col.order":"订单","col.side":"方向","col.price":"价格","col.filled":"成交","col.status":"状态","col.time":"时间",
       "acct.empty.positions":"暂无持仓。","acct.empty.orders":"暂无挂单。","acct.empty.trades":"暂无成交记录。",
-      "acct.setup.title":"未连接钱包",
-      "acct.setup.lead":"配置好一个有资金、已开启交易的钱包后,你的<b>余额、持仓、挂单和成交记录</b>会显示在这里。没有钱包,市场和推荐照常可用——想点亮这个标签页,只需一次性设置钱包:",
-      "acct.setup.s1":"<b>把钱包私钥交给 agent。</b>它会配置签名器(<code>poly setup</code>)来替你签名——私钥永远不会被打印、回显或记录。",
-      "acct.setup.s2":"<b>用同一个钱包登录 <a href='https://polymarket.com' target='_blank' rel='noopener noreferrer'>polymarket.com</a></b>,并完成页面上的 <b>“Enable Trading”</b> 授权。",
-      "acct.setup.s3":"在网站上<b>存入 USDC</b>——资金存放在你的<b>存款钱包</b>,而不是签名器地址。",
-      "acct.setup.s4":"<b>验证并重新生成。</b>让 agent 运行 <code>wallet show</code> + <code>clob balance</code>,然后重新生成这个仪表盘来填充本页。",
-      "acct.setup.note":"全新钱包可以签名并通过 dry-run,但在完成第 2–3 步之前,真实下单会以 <code>InsufficientAllowanceError</code> 失败。完整步骤见 <button type='button' class='lnk' data-goto='readme'>说明</button> 标签页。"
+      "acct.setup.title":"账户尚未开通",
+      "acct.setup.lead":"agent 的 Polymarket 账户创建并入金后,你的<b>余额、持仓、挂单和成交记录</b>会显示在这里。agent 的钱包是内置的——你不需要交出任何私钥。没有账户,市场和推荐照常可用——想点亮这个标签页:",
+      "acct.setup.s1":"<b>创建账户并生成 Relayer key。</b>导出 agent 的私钥(大脑 → 概况 → Agent Wallet → 导出私钥),导入 MetaMask,<b>用这个钱包</b>登录 <a href='https://polymarket.com' target='_blank' rel='noopener noreferrer'>polymarket.com</a>(这次登录会创建账户),然后在 Settings → API Keys 创建 <b>Relayer</b> key,填回技能的 🔑 表单。",
+      "acct.setup.s2":"<b>给 agent 的钱包充值</b>——把 USDC(外加一点 POL 作 gas)转到 agent 的钱包地址;agent 会自己把钱存入交易账户(<code>poly deposit send</code>)。永远不要把钱直接打到交易账户。",
+      "acct.setup.s3":"<b>让 agent 激活</b>——一次性 <code>deposit deploy</code> + <code>approve</code>,通过 Relayer key 免 gas。",
+      "acct.setup.s4":"<b>验证并重新生成。</b>让 agent 运行 <code>wallet show</code> + <code>clob balance</code>,然后让它重新生成这个仪表盘来填充本页。",
+      "acct.setup.note":"在完成 polymarket.com 登录之前,查账户会报 <code>No deposit wallet address</code>——这是全新账户的正常状态,不是配置坏了。完整步骤见 <button type='button' class='lnk' data-goto='readme'>说明</button> 标签页。"
     }
   };
   function resolveLang(){

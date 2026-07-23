@@ -83,6 +83,15 @@ the owner only supplies it if the lookup can't (see the note under the table).
   always the funded account. If neither is available (a signer that never logged in to Polymarket),
   the command **fails and says so** — tell the owner to log in at polymarket.com once; don't work
   around it. `wallet show` reports `wallet_source` (`config.json` | `polymarket_profile`).
+- **How an account read actually works (so you can explain a failure):** signer key → Polymarket's
+  profiles lookup → deposit wallet address → CLOB query. The Relayer key plays **no part in reads** —
+  never ask for it to fix a balance error. The profiles lookup only answers for a signer whose account
+  exists, i.e. one that has **signed in to polymarket.com at least once**. A brand-new agent wallet
+  hasn't — so until the owner does the one-time sign-in (the same session where they mint the Relayer
+  key, [onboarding.md](reference/onboarding.md) §4), **every** account read (`clob balance`,
+  `data positions`, `wallet show`'s api_wallet) fails with `No deposit wallet address`. That is the
+  **expected pre-onboarding state, not a bug**: say 「账户还没在 polymarket.com 创建,完成一次签入后
+  余额就能查了」 and point at onboarding — don't retry, don't guess an address (rule 5).
 - **`--dry-run` needs the signer key but not the Relayer key** — it signs locally without submitting, so
   a clean dry-run is **not** proof the account can trade.
 - **Region:** polymarket.com is reachable only from supported overseas regions — the owner needs that to
@@ -109,8 +118,9 @@ skill's credential settings. To walk them through getting each one, funding, and
    invent a workaround, switch tools, or retry variations hoping one sticks.
 6. **Do every step the task asked for — finish before you render.** If the task lists several things
    ("查赔率、跑扫描、挂单再撤单"), do **all** of them and report each one's real result. Do not stop after
-   the first, and do not jump to the dashboard with only part of the work done — the dashboard is the
-   **last** step, not a substitute for the remaining ones. If a step genuinely can't run (missing
+   the first, and do not jump to a dashboard with only part of the work done — a dashboard (only when the
+   owner asked for one, red line 4) is the **last** step, not a substitute for the remaining ones. If a
+   step genuinely can't run (missing
    credential, market closed), say **which** step and **why** per rule 5 — but still attempt the others.
    Never present documentation examples as if they were results you obtained.
 
@@ -241,28 +251,34 @@ moves it into the Polymarket account (`api_wallet`) via `poly deposit send` (onb
 stuck/pending deposit. `poly` resolves `api_wallet` from an authoritative source only (the owner's pin,
 else Polymarket's profiles lookup) and **fails rather than derive one**, so trading against the wrong
 account is off the table. If resolution fails, this signer has never logged in to Polymarket: say that
-and stop. A `0` balance most likely means the deposit hop hasn't run or is pending — re-check `deposit
-scan` / `clob balance` before asking for more. Details: [wallet-safety.md](reference/wallet-safety.md).
+and stop. A `0` balance most likely means the deposit hop hasn't run or is pending — **run `poly -o json
+deposit scan` before concluding anything**: bridged funds arrive as **pUSD minted onto the agent's
+wallet** (the collateral token since Polymarket's 2026-04 upgrade; MetaMask shows "pUSD"), one
+`deposit send --chain polygon --token PUSD` hop from the account (needs a little POL gas —
+[onboarding.md](reference/onboarding.md) §5c). Never tell the owner the money is lost, and never ask
+them to send more, before that scan. Details: [wallet-safety.md](reference/wallet-safety.md).
 
-**4. When you pulled market data, the dashboard is the deliverable.** After any scan, any multi-market
-view, any balance/positions view, emit the `polymarket-dashboard` artifact **proactively**, and **refresh
-it after every operation** — an order placed/cancelled, approvals set, a balance read. Always the **same
-fixed name** so it updates in place, never a new card:
+**4. The dashboard is opt-in — never build one unbidden.** Generating (or refreshing) the
+`polymarket-dashboard` artifact needs the owner's go-ahead, in exactly one of two forms:
+- the **current request explicitly asks** for a dashboard / 页面 / 可视化 — build it as part of the task; or
+- you finished the data work and **offer it in one short closing line** — e.g. 「需要的话我可以把这些
+  做成可视化仪表盘,回复"生成"即可。」 — and the owner **says yes** (that reply is the one-click consent;
+  build it next turn, don't re-ask).
+
+A scan, a balance read, an order placed — none of these auto-produce a card anymore. Report the results
+**in text** (rule 6), then offer at most once. Never refresh an existing dashboard as a side effect of an
+operation the owner didn't ask to visualize. Nothing fetched this turn → nothing to offer (and nothing to
+announce).
+
+**When you do build it**, always the **same fixed name** so it updates in place, never a new card:
 
 ```
 <<CLAWCREEK_ARTIFACT name=polymarket-dashboard type=html entry=dashboard.html>>
 ```
 
-**No `poly` data in this reply → no dashboard.** Explaining what the skill can do, walking someone
-through setup, answering a question that ran no command — there is nothing to put on a card, so don't
-emit one and above all don't announce one. The dashboard shows data you fetched; if you fetched none, it
-has no reason to exist this turn.
-
 **Put the marker at the very END of your reply, after the findings.** It renders as a card, so anything
 below it is buried, and a reply that opens with the marker leads with plumbing instead of an answer.
-
-Never vary the name per run (no dates, no "v2") — that spawns duplicate cards. "简单说说 / 快点 / 就告诉我"
-means keep the *text* short, **not** skip the dashboard (when you have data). It's bilingual
+Never vary the name per run (no dates, no "v2") — that spawns duplicate cards. It's bilingual
 (中文/English, Chinese default). Build procedure + `DATA` schema: [artifacts.md](reference/artifacts.md).
 
 **5. Write for the owner, not for the machine.** When you have a result, **your first sentence must

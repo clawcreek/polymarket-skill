@@ -39,9 +39,10 @@
 
 ## 🖥️ The dashboard
 
-Ask *"make me a Polymarket dashboard"* — or run a scan — and the agent builds a **self-contained,
-interactive HTML artifact**: the hottest markets with live odds, candlesticks and order-book depth; the
-scan's gated recommendations; and your account. Everything is a frozen snapshot — regenerate for fresh
+Ask *"make me a Polymarket dashboard"* — or say yes when the agent offers one after a scan — and it
+builds a **self-contained, interactive HTML artifact**: the hottest markets with live odds,
+candlesticks and order-book depth; the scan's gated recommendations; and your account. It's opt-in
+(the agent never emits one unbidden), and everything is a frozen snapshot — regenerate for fresh
 data. <sub>[how it's built →](reference/artifacts.md)</sub>
 
 **Markets** — the 50 most-traded markets in the last 24h, each with price history + order book:

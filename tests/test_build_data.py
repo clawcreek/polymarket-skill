@@ -217,6 +217,14 @@ def test_enrichment_merged_into_market():
     assert big["url"] == "https://polymarket.com/event/big-mkt"
 
 
+def test_enrichment_sparkline_passthrough():
+    # closes-only fallback for the no-MCP path (catalog has no OHLCV): must reach the market entry
+    enr = {"0xB": {"sparkline": ["0.61", "0.62", "0.60"]}}
+    data = build_data.build_data({"universe": universe(), "opportunities": [], "enrichment": enr})
+    big = [m for m in data["markets"] if m["condition_id"] == "0xB"][0]
+    assert big["sparkline"] == ["0.61", "0.62", "0.60"]
+
+
 # ---- account: null unless a wallet is set up (template then shows setup steps) ----
 def test_account_absent_is_null():
     data = build_data.build_data({"universe": universe(), "opportunities": []})

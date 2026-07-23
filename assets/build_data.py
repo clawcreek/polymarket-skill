@@ -18,7 +18,9 @@ Input (JSON on stdin):
                      # thesis + each risk may be a plain string OR bilingual {en, zh} (the
                      # dashboard toggles language); strategy_note/gate_note are emitted bilingual.
     "enrichment":    { "<condition_id>": {url, category, end_date, description,
-                        volume_total, net_flow, depth, candles} },   # for the shown markets
+                        volume_total, net_flow, depth, candles,
+                        sparkline} },   # for the shown markets; sparkline = closes-only
+                                        # fallback when candles (OHLCV) are unavailable
     "account":       {...} | null,   # null/empty when no wallet is set up -> Account tab shows setup steps
     "generated_at":  "<UTC ISO>",
     "wallet_label":  "deposit 0x…",
@@ -141,8 +143,10 @@ def market_from_universe(u, enrich):
         "volume_24h": _s(u.get("volume_24h")),
         "liquidity": _s(u.get("liquidity")),
     }
-    # merge enrichment: real event-slug url, category, end_date, description, volume_total, net_flow, depth, candles
-    for k in ("url", "category", "end_date", "description", "volume_total", "net_flow", "depth", "candles"):
+    # merge enrichment: real event-slug url, category, end_date, description, volume_total, net_flow,
+    # depth, candles — plus sparkline, the closes-only fallback when no OHLCV source (MCP) is wired
+    for k in ("url", "category", "end_date", "description", "volume_total", "net_flow", "depth", "candles",
+              "sparkline"):
         if enrich and enrich.get(k) is not None:
             m[k] = enrich[k]
     return m

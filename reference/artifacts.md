@@ -3,7 +3,11 @@
 How to turn live Polymarket data into the visual **dashboard artifact**
 ([`assets/dashboard-template.html`](../assets/dashboard-template.html)).
 
-The artifact is **sandboxed HTML**: it cannot run `poly`, cannot call the MCP, and cannot make network
+**When to build one at all: only with the owner's go-ahead** — the request explicitly asked for a
+dashboard/页面/可视化, or you offered one line and the owner said yes (SKILL.md red line 4). This file
+is about *how* to build it once that's settled, not a reason to build it.
+
+The artifact is **sandboxed HTML**: it cannot run `poly`, cannot call any API, and cannot make network
 requests. So you fetch the data here, normalize it into one `DATA` object, **inject** it into the
 template, and emit the result. The dashboard is a **frozen snapshot** — there is no live refresh.
 
@@ -11,22 +15,32 @@ template, and emit the result. The dashboard is a **frozen snapshot** — there 
 
 ## Procedure
 
-1. **Fetch** only what the user asked to see (skip sections you don't need):
-   - **Markets** — `poly -o json markets get/search` for `question/slug/condition_id/yes_token_id/yes_price`.
-     Enrich each with the polymarket MCP (optional but recommended):
-     `get_order_book_depth(token_id=<yes_token_id>)` → `depth`,
-     `get_price_history(token_id=<yes_token_id>)` → `candles` (map each candle's
-     `open/high/low/close/volume` → `{o,h,l,c,v}`; renders as candlesticks + a volume strip),
-     `get_market_stats(condition_id=…)` → `volume_24h`, `net_flow`.
-     For the explorer (category chips, search, sort, time-left badges, click-through detail
-     modal), also fill the optional `category` / `end_date` / `liquidity` / `volume_total` /
-     `description` per market. The Markets tab filters/sorts entirely client-side on the snapshot.
+1. **Fetch** only what the user asked to see (skip sections you don't need). Data comes from the
+   **clawcreek gateway** (`poly report` + the catalog endpoints in SKILL.md §Market browsing) — no
+   MCP token required; the MCP is an optional extra, used only when its token is in env:
+   - **Markets** — the pool comes from **`poly -o json report`** (universe + ranked opportunities in
+     one call) or, for a hand-picked set, `poly -o json markets search/get` for
+     `question/slug/condition_id/yes_token_id/yes_price`.
+     Enrich **each shown market** with **one catalog detail call** —
+     `GET <catalog>/v1/markets/{condition_id}` (real-time; base URL in SKILL.md) — which returns in
+     one shot: `category`, `end_date`, `description`, `liquidity`, `volume` (→ `volume_total`),
+     `volume_24h`, and `order_books` keyed by token id → map `order_books[<yes_token_id>]`'s
+     `bids`/`asks` (each `{price, size}`) into `depth` `[[price, size, cum]]`, ~6 levels a side,
+     cumulative sum yours to compute.
+     **Candles** are the one thing the catalog doesn't serve. In order of preference:
+     MCP `get_price_history(token_id=<yes_token_id>)` → `candles` `{o,h,l,c,v}` (only if the MCP is
+     wired); else CLOB price history through the proxy —
+     `GET <proxy-base>/clob/prices-history?market=<yes_token_id>&interval=1w&fidelity=180` →
+     `history[].p` closes → the `sparkline` fallback field; else omit both (the card renders its
+     empty state). `net_flow` is MCP-only (`get_market_stats`) — omit it when there's no MCP.
    - **Recommendations** — your own analysis. Fill each with `outcome`, `action`, `target_price`,
      `confidence`, a cited `rationale`, and `signals[]`. No single data source.
-   - **Account** — gather only when the wallet is set up (check `wallet show` first): `clob balance
-     --asset-type collateral`, `data value`, `data positions`, `clob orders`, `clob trades`, `wallet show`.
-     **No key / not set up → set `account: null`**; the Account tab then renders wallet-setup steps, and the
-     markets/recommendations tabs still work with no wallet.
+   - **Account** — gather only when the account exists and is activated (`wallet show` reports an
+     `api_wallet`): `clob balance --asset-type collateral`, `data value`, `data positions`,
+     `clob orders`, `clob trades`, `wallet show`.
+     **Account not created yet (fresh agent wallet, reads fail with `No deposit wallet address`) →
+     set `account: null`**; the Account tab then renders the get-trading-ready steps (Relayer key +
+     funding + activation), and the markets/recommendations tabs still work fine.
 2. **Build + inject — ONE command.** Write what you fetched into a payload JSON, then let
    `build_data.py` map it, apply the display rules, and fill the template in a single shot:
 
@@ -114,7 +128,7 @@ const DATA = {
     order_id                        // filled order id (when status="executed")  → footer
   }],
 
-  account: {                        // Tab C — poly CLI; set the whole object null if no key
+  account: {                        // Tab C — poly CLI; null if the account isn't created/activated yet
     wallet:  { signer_eoa, deposit_wallet, note },          // wallet show (api_wallet → deposit_wallet)
     balance: { cash, raw },                                 // clob balance --asset-type collateral
     value:   { total, user },                               // map from `data value` → [{user, value}]: total = [0].value
@@ -129,16 +143,14 @@ const DATA = {
 
 | DATA path | Origin |
 |---|---|
-| `markets[].{question,slug,condition_id,yes_token_id,no_token_id,yes_price}` | `poly -o json markets get/search` **or** MCP `search_markets`/`get_market` |
-| `markets[].url` | the market's Polymarket page → `https://polymarket.com/event/<event-slug>` (powers the "Trade on Polymarket" button; optional — template builds `/event/<slug>` if omitted, and only renders real `polymarket.com` links) |
-| `markets[].{volume_24h,net_flow}` | MCP `get_market_stats(condition_id)` |
-| `markets[].depth` | MCP `get_order_book_depth(token_id=yes_token_id)` — `[price,size,cumulative]`, trim ~6 levels/side |
-| `markets[].candles` | MCP `get_price_history(token_id=yes_token_id)` → `{o,h,l,c,v}` per candle (open/high/low/close/volume) |
-| `markets[].category` | classify the market (or read the event tag); drives the category filter chips + the on-card tag |
-| `markets[].end_date` | the market's resolution/close date (ISO); drives the time-left badge and the "Ending Soon" sort |
-| `markets[].liquidity` | MCP `get_market` / `get_market_stats` (or Gamma) — total book liquidity |
-| `markets[].volume_total` | lifetime volume (Gamma `volume` / `get_market`); modal "Total Volume" + sort |
-| `markets[].description` | the market's resolution criteria text (Gamma `description`); shown in the detail modal |
+| `markets[].{question,slug,condition_id,yes_token_id,no_token_id,yes_price}` | `poly -o json report` universe rows, or `poly -o json markets get/search` |
+| `markets[].url` | the market's Polymarket page → `https://polymarket.com/event/<event-slug>` (powers the "Trade on Polymarket" button; optional — template builds `/event/<slug>` if omitted, and only renders real `polymarket.com` links). Event slug from one batched Gamma call through the proxy (`<proxy-base>/gamma/events?...`) |
+| `markets[].{category,end_date,description,liquidity,volume_24h}` | **catalog detail** `GET <catalog>/v1/markets/{condition_id}` — one real-time call per shown market |
+| `markets[].volume_total` | catalog detail `volume` (lifetime volume); modal "Total Volume" + sort |
+| `markets[].depth` | catalog detail `order_books[<yes_token_id>]` → `[price,size,cumulative]` (cum is yours to compute), trim ~6 levels/side. (MCP `get_order_book_depth` gives the same thing pre-cumulated, if wired) |
+| `markets[].candles` | MCP `get_price_history(token_id=yes_token_id)` → `{o,h,l,c,v}` per candle — **only when the MCP is wired** |
+| `markets[].sparkline` | no-MCP fallback: `<proxy-base>/clob/prices-history?market=<yes_token_id>&interval=1w&fidelity=180` → `history[].p` closes |
+| `markets[].net_flow` | MCP `get_market_stats(condition_id)` — MCP-only; omit without it |
 | `meta.stats` (optional) | `{total_volume, volume_24h, liquidity, active}` to override the stats strip; omit and the template sums them from `markets[]` |
 | `recommendations[]` | your analysis, **or** an opportunity-scan run mapped by `assets/build_data.py` (see below) |
 | `account.wallet` | `poly -o json wallet show` (`api_wallet` → `deposit_wallet`) |
@@ -180,9 +192,10 @@ What the mapper does:
   dead markets (YES `≤ MIN_YES_PRICE`, 0.01 = 1%) dropped first. That's the whole rule: just the most-
   traded markets in the last 24h. (Fewer than 50 live rows in the pool → show all of them.) Recommendations
   are a **separate tab** and are **not** merged into this grid. Enrich only these shown markets with
-  `candles`/`depth`/etc. via the MCP — never all 50–150, or the payload explodes. `screen_markets` has no
-  raw-volume sort, so build the `universe` pool from a broad pull (e.g. `sort_by="liquidity"`, high `limit`)
-  and `build_data.py` ranks it by `volume_24h` and takes the top 50.
+  `depth`/`candles`/etc. via the catalog detail (+ MCP when wired) — never all 50–150, or the payload
+  explodes. Build the `universe` pool from `poly report`'s universe (preferred), or a broad MCP
+  `screen_markets` pull (it has no raw-volume sort — use `sort_by="liquidity"`, high `limit`);
+  `build_data.py` ranks it by `volume_24h` and takes the top 50.
 - **Opportunity → recommendation** mapping:
 
   | Opportunity | → recommendation | rule |
@@ -203,12 +216,16 @@ What the mapper does:
 - **`meta.stats`** is summed from the **full** universe (not the injected subset), so the stats strip
   reflects everything scanned.
 
-**You still must fetch the enrichment** (event slug + category/end_date/description from Gamma; `depth`
-+ `candles` from the MCP) for the 50 shown markets and pass it in — the mapper is pure and does no I/O.
-Fetch it fast: **one batched Gamma `curl`** (`condition_ids=a&condition_ids=b&…`) for all the metadata,
-and **native `mcp__polymarket__*` tools or one `poly-mcp.sh --batch` pass** for depth/candles/stats —
-never a per-call `poly-mcp.sh` loop (it re-pays the ~5s handshake each time). See
-[mcp.md](mcp.md#speed-never-loop-single-calls--go-native-or-batch).
+**You still must fetch the enrichment** for the 50 shown markets and pass it in — the mapper is pure
+and does no I/O. Fetch it fast:
+- **one batched Gamma `curl`** through the proxy (`<proxy-base>/gamma/events?condition_ids=a&…`) for
+  the event slugs (`url`);
+- **one catalog detail call per shown market** (`GET <catalog>/v1/markets/{cid}`) for
+  category/end_date/description/volume_total + `order_books` → `depth`;
+- candles/net_flow **only if the MCP is wired** — then use native `mcp__polymarket__*` tools or one
+  `poly-mcp.sh --batch` pass, never a per-call `poly-mcp.sh` loop (it re-pays the ~5s handshake each
+  time; see [mcp.md](mcp.md#speed-never-loop-single-calls--go-native-or-batch)). No MCP → use the
+  `sparkline` fallback from `<proxy-base>/clob/prices-history` and omit `net_flow`.
 
 ---
 
@@ -218,9 +235,11 @@ never a per-call `poly-mcp.sh` loop (it re-pays the ~5s handshake each time). Se
   refresh. Always tell the user, and regenerate on request.
 - **Sandbox can't fetch** — if you forget to inject `DATA`, the dashboard shows a "No data injected"
   banner. Always replace the placeholder block.
-- **Account needs a key** — without a configured, funded, activated wallet the Account tab renders
-  wallet-setup steps instead of balances. Never echo the private key; if there's no key, set
-  `account: null` (markets/recs still render).
+- **Account needs an *activated account*, not a key** — the agent's signer key is platform-injected,
+  so "no key" is never the gap. The gap is a Polymarket account that doesn't exist yet (fresh agent
+  wallet → reads fail with `No deposit wallet address`) or isn't funded/activated. In that state set
+  `account: null` — the Account tab renders the get-trading-ready steps (Relayer key, funding,
+  activation) instead of balances, and markets/recs still render. Never echo the private key.
 - **Use the MARKET token id** — `depth`/`candles` are keyed by the market's `yes_token_id`, not an
   *event* id (see the "event slug ≠ market slug" note in [../SKILL.md](../SKILL.md)).
 - **Trade link** — set `url` to the real Polymarket page `https://polymarket.com/event/<event-slug>`,
